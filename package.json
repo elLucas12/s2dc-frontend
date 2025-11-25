@@ -1,7 +1,13 @@
 {
-  "name": "s2dc-frontend",
+  "name": "@elLucas12/s2dc-frontend",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "description": "Módulo frontend do Sistema Divulgador de Dados Clínicos",
+  "author": "elLucas12",
+  "license": "BSD-3-Clause",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -43,5 +49,5 @@
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0"
   },
-  "private": true
+  "private": false
 }
