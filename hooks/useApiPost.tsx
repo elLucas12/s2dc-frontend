@@ -1,4 +1,4 @@
-import { appName, appVersion } from "@/constants/default";
+import { accessTokenKeyName } from "@/constants/default";
 import { useState } from "react";
 
 /**
@@ -7,7 +7,7 @@ import { useState } from "react";
  * @param token String com token a ser utilizado nas requisições.
  * @returns Método para requisições e states: carregamento, erro e dados últimos.
  */
-export default function useApiPost(token?: string | null) {
+export default function useApiPost() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
@@ -15,6 +15,8 @@ export default function useApiPost(token?: string | null) {
   const executarRequisicao = async (url: string, postData: any) => {
     setLoading(true);
     setError(null);
+
+    const token = localStorage.getItem(accessTokenKeyName);
     // console.log(`[*] POST url "${url}" postData "${JSON.stringify(postData)}"`)
     try {
       let resp;
@@ -24,8 +26,7 @@ export default function useApiPost(token?: string | null) {
           headers: {
             'Accept': '*/*',
             'Content-Type': 'application/json',
-            'User-Agent': `${appName}/${appVersion}`,
-            'Authorization': `Bearer ${token}`,
+            'Authorization': `Bearer ${JSON.parse(token)}`,
           },
           body: JSON.stringify(postData),
         });
@@ -35,7 +36,6 @@ export default function useApiPost(token?: string | null) {
           headers: {
             'Accept': '*/*',
             'Content-Type': 'application/json',
-            'User-Agent': `${appName}/${appVersion}`,
           },
           body: JSON.stringify(postData),
         });

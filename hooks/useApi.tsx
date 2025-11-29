@@ -1,6 +1,7 @@
+import { accessTokenKeyName } from '@/constants/default';
 import { useState } from 'react';
 
-export default function useApi(token?: string | null) {
+export default function useApi() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -8,6 +9,7 @@ export default function useApi(token?: string | null) {
   const executarRequisicao = async (url: string) => {
     setLoading(true);
     setError(null);
+    const token = localStorage.getItem(accessTokenKeyName);
     try {
       let resp;
       if (token) {
@@ -16,7 +18,7 @@ export default function useApi(token?: string | null) {
           headers: {
             'Accept': '*/*',
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
+            'Authorization': `Bearer ${JSON.parse(token)}`,
           },
         });
       } else {

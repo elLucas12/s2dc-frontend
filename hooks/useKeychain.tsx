@@ -6,14 +6,16 @@ import { Platform } from 'react-native';
 const isWeb = Platform.OS === 'web';
 
 export default function useKeychain() {
-  const [tokenData, setTokenData] = useState(null);
+  const [tokenData, setTokenData] = useState('');
 
   const setToken = async (token: string) => {
     try {
-      return ((isWeb
-        ? localStorage.setItem(accessTokenKeyName, JSON.stringify(token))
-        : await SecureStore.setItemAsync(accessTokenKeyName, JSON.stringify(token)))
-      );
+      if (isWeb) {
+        localStorage.setItem(accessTokenKeyName, JSON.stringify(token));
+      } else {
+        await SecureStore.setItemAsync(accessTokenKeyName, JSON.stringify(token));
+      }
+      setTokenData(token);
     } catch (error: any) {
       console.error(error.msg);
       return;

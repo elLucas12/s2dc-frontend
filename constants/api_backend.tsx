@@ -49,27 +49,27 @@ export const apiUrlLoginUsuarioAdministrativo = apiBaseUrl+'/autenticacao/usuari
 export const apiUrlRegistrarUsuarioAdministrativo = apiBaseUrl+'/autenticacao/usuarioAdministrativo/registrar';
 
 /**
- * Rota da API REST para informações de cadastro de funcionário
+ * Rota da API REST para próprio funcionário 
  */
-export const apiUrlFuncionarioInformacoes = apiBaseUrl+'/funcionario/minhas-informacoes';
+export const apiUrlFuncionario = apiBaseUrl+'/funcionario';
 
 /**
- * Rota da API REST para informações de cadastro de usuário administrativo
+ * Rota da API REST para próprio usuário administrativo 
  */
-export const apiUrlUsuarioAdministrativoInformacoes = apiBaseUrl+'/usuarioAdministrativo/minhas-informacoes';
-
-/**
- * Template da rota da API REST para requisição usuário administrativo por ID.
- * @param id ID do usuário
- */
-export const apiUrlTemplateUsuarioAdministrativoId = (id: string) => {
-  return formatUrlString(apiBaseUrl+'/usuarioAdministrativo/{0}', id);
-};
+export const apiUrlUsuarioAdministrativo = apiBaseUrl+'/usuarioAdministrativo';
 
 /**
  * Template da rota da API REST para requisição usuário administrativo por ID.
  * @param id ID do usuário
  */
-export const apiUrlTemplateFuncionarioId = (id: string) => {
-  return formatUrlString(apiBaseUrl+'/funcionario/{0}', id);
+export const apiUrlTemplateUsuarioAdministrativoId = (id: number) => {
+  return formatUrlString(apiUrlUsuarioAdministrativo+'/{0}', id);
+}; 
+
+/**
+ * Template da rota da API REST para requisição usuário administrativo por ID.
+ * @param id ID do usuário
+ */
+export const apiUrlTemplateFuncionarioId = (id: number) => {
+  return formatUrlString(apiUrlFuncionario+'/{0}', id);
 };

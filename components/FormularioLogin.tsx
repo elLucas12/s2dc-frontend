@@ -1,7 +1,8 @@
-import useApiAuth, { TIPO_USUARIO } from "@/hooks/useApiAuth";
+import { TipoUsuarioEnum, UsuarioInfo, usuarioInfoKeyName } from "@/constants/default";
+import useApiAuth from "@/hooks/useApiAuth";
 import { Box, Button, Switch, Text, TextInput } from "@react-native-material/core";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 
 export default function FormularioLogin() {
@@ -13,6 +14,36 @@ export default function FormularioLogin() {
     senha: '',
   });
 
+  const redirecionarUsuario = async (tipoUsuario: TipoUsuarioEnum) => {
+    switch (tipoUsuario) {
+      case TipoUsuarioEnum.FUNCIONARIO:
+        router.push({
+          pathname: "/(tabs)/minhasinformacoes",
+          // params: {token: token}, // minhasinformacoes já recebe pelo getToken
+        });
+        break;
+      case TipoUsuarioEnum.USUARIO_ADMINISTRATIVO:
+        router.push({
+          pathname: "/(tabs)/processos",
+        });
+      default:
+        console.error('Tipo de usuário inválido!');
+        break;
+    }
+  }
+
+  useLayoutEffect(() => {
+    const init = async () => {
+      if (await temToken()) {
+        let lsUsuarioInfo = localStorage.getItem(usuarioInfoKeyName);
+        if (lsUsuarioInfo) {
+          const usuarioInfo: UsuarioInfo = JSON.parse(lsUsuarioInfo);
+          await redirecionarUsuario(usuarioInfo.tipoUsuario);
+        }
+      }
+    }
+  }, [temToken, router]);
+
   const lidarEntrada = (campo: string, entrada: any) => {
     setFormData({
       ...formData,
@@ -21,37 +52,31 @@ export default function FormularioLogin() {
   };
 
   const lidarSubmissao = async () => {
-    const tipoUsuario = isLoginAdministrativo ? TIPO_USUARIO.USUARIO_ADMINISTRATIVO : TIPO_USUARIO.FUNCIONARIO;
+    const tipoUsuario = isLoginAdministrativo ? TipoUsuarioEnum.USUARIO_ADMINISTRATIVO : TipoUsuarioEnum.FUNCIONARIO;
 
     // Realiza a autenticação do usuário
     const token = await autenticar(formData.ident, formData.senha, tipoUsuario);
     if (token) {
       // Armazenando informações de usuário para renderização e telas
-      const lsInfoUsuario = localStorage.getItem('usuario-info');
+      const lsUsuarioInfo = localStorage.getItem(usuarioInfoKeyName);
+      let usuarioInfo: UsuarioInfo = (lsUsuarioInfo ? JSON.parse(lsUsuarioInfo) : new UsuarioInfo());
+      usuarioInfo.tipoUsuario = tipoUsuario;
+      
+      // tupla (ident, senha)
+      if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO) {
+        usuarioInfo.infoUsuarioAdministrativo.email = formData.ident;
+        usuarioInfo.infoUsuarioAdministrativo.senha = formData.senha;
+      } else {
+        usuarioInfo.infoFuncionario.cpf = formData.ident;
+        usuarioInfo.infoFuncionario.senha = formData.senha;
+      }
       localStorage.setItem(
-        'usuario-info', 
-        JSON.stringify((lsInfoUsuario 
-          ? { ...JSON.parse(lsInfoUsuario), tipoUsuario: TIPO_USUARIO.FUNCIONARIO }
-          : { tipoUsuario: TIPO_USUARIO.FUNCIONARIO }
-        )),
+        usuarioInfoKeyName, 
+        JSON.stringify(usuarioInfo),
       );
 
       // Roteando para caminho correto, conforme tipo de usuário
-      switch (tipoUsuario) {
-        case TIPO_USUARIO.FUNCIONARIO:
-          router.push({
-            pathname: "/(tabs)/minhasinformacoes",
-            // params: {token: token}, // minhasinformacoes já recebe pelo getToken
-          });
-          break;
-        case TIPO_USUARIO.USUARIO_ADMINISTRATIVO:
-          router.push({
-            pathname: "/(tabs)/processos",
-          });
-        default:
-          console.error('Tipo de usuário inválido!');
-          break;
-      }
+      await redirecionarUsuario(tipoUsuario);
     }
   };
 
@@ -96,8 +121,6 @@ export default function FormularioLogin() {
           onChangeText={(text) => lidarEntrada('senha', text)}
           secureTextEntry={true}
         />
-      </Box>
-      <Box style={styles.container}>
         <Box style={styles.containerInput}>
           <Text>Login Administrativo?</Text>
           <Switch 
@@ -115,7 +138,7 @@ export default function FormularioLogin() {
           onPressOut={(e) => e.preventDefault()}
         />
       </Box>
-      {autenticacaoError && <Text style={{padding: 25, textAlign: 'center', color: 'red'}}>{autenticacaoError}</Text>}
+      {autenticacaoError && <Text style={styles.error}>{autenticacaoError}</Text>}
     </Box>
   );
 }
@@ -138,5 +161,10 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     textAlign: 'center',
-  }
+  },
+  error: {
+    padding: 25, 
+    textAlign: 'center', 
+    color: 'red',
+  },
 });

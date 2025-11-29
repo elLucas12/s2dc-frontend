@@ -1,15 +1,16 @@
+import ProcessosList from "@/components/ProcessosList";
+import { Box } from "@react-native-material/core";
 import { Stack } from "expo-router";
 import React from "react";
-import { ScrollView, Text } from "react-native";
 
 export default function Processos() {
   return (
-    <ScrollView>
+    <Box>
       <Stack.Screen options={{
         headerShown: false,
         title: "Processos de Aceite"
       }} />
-      <Text>Processos de Aceite de Informações Clínicas</Text>
-    </ScrollView>
+      <ProcessosList />
+    </Box>
   );
 }
