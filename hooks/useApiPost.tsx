@@ -2,9 +2,8 @@ import { accessTokenKeyName } from "@/constants/default";
 import { useState } from "react";
 
 /**
- * Define método para executar requisições POST com um Bearer Token (opcional).
+ * Define método para executar requisições POST com um Bearer Token.
  * 
- * @param token String com token a ser utilizado nas requisições.
  * @returns Método para requisições e states: carregamento, erro e dados últimos.
  */
 export default function useApiPost() {

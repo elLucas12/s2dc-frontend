@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import useApi from "./useApi";
 import useApiAuth from "./useApiAuth";
 import useApiPost from "./useApiPost";
+import useApiPut from "./useApiPut";
 
 export default function useUsuarioInfo() {
   const [usuarioInfoState, setUsuarioInfoState] = useState(new UsuarioInfo());
@@ -17,6 +18,12 @@ export default function useUsuarioInfo() {
     error: errorPost, 
     data: dataPost,
   } = useApiPost();
+  const { 
+    executarRequisicao: executarRequisicaoPut, 
+    loading: loadingPut,
+    error: errorPut, 
+    data: dataPut,
+  } = useApiPut();
 
   // Definindo valores locais
   useEffect(() => {
@@ -93,21 +100,37 @@ export default function useUsuarioInfo() {
     await resetarRedirecionar();
   };
 
-  const setUsuarioInfo = async (usuarioInfo: UsuarioInfo) => {
+  const setUsuarioInfo = async (usuarioInfo: UsuarioInfo, isAtualizacao?: boolean) => {
     // realizando requisição POST ao endpoint de informações correto
     let respDataObj;
-    if (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
-      respDataObj = await executarRequisicaoPost(
-        apiUrlFuncionario,
-        usuarioInfo.infoFuncionario,
-      );
+    if (isAtualizacao) {
+      if (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
+        respDataObj = await executarRequisicaoPut(
+          apiUrlFuncionario,
+          usuarioInfo.infoFuncionario,
+        );
+      } else {
+        respDataObj = await executarRequisicaoPut(
+          apiUrlUsuarioAdministrativo,
+          usuarioInfo.infoUsuarioAdministrativo,
+        );
+      }
     } else {
-      respDataObj = await executarRequisicaoPost(
-        apiUrlUsuarioAdministrativo,
-        usuarioInfo.infoUsuarioAdministrativo,
-      );
+      if (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
+        respDataObj = await executarRequisicaoPost(
+          apiUrlFuncionario,
+          usuarioInfo.infoFuncionario,
+        );
+      } else {
+        respDataObj = await executarRequisicaoPost(
+          apiUrlUsuarioAdministrativo,
+          usuarioInfo.infoUsuarioAdministrativo,
+        );
+      }
     }
+
     if (!respDataObj || error) {
+      console.error("[ERRO setUsuarioInfo]", respDataObj, error);
       return;
     }
 

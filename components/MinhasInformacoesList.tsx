@@ -26,8 +26,11 @@ export default function MinhasInformacoesList() {
   }, [setFormData, getUsuarioInfo, loading]);
 
   const lidarSubmissao = async () => {
-    // TODO: Pegar informações de usuário completas e concatenar com infos novas
-    await setUsuarioInfo(formData);
+    const resp = await setUsuarioInfo(formData, true);
+    if (!resp) {
+      alert('Falha ao atualizar dados!');
+      return;
+    }
     alert('Dados Atualizados com Sucesso!');
   };
 
