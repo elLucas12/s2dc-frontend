@@ -1,7 +1,7 @@
 import { apiUrlFuncionario, apiUrlUsuarioAdministrativo } from "@/constants/api_backend";
 import { TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import useApi from "./useApi";
 import useApiAuth from "./useApiAuth";
 import useApiPost from "./useApiPost";
@@ -10,6 +10,7 @@ import useApiPut from "./useApiPut";
 export default function useUsuarioInfo() {
   const [usuarioInfoState, setUsuarioInfoState] = useState(new UsuarioInfo());
   const { autenticar, temToken, autenticacaoError, tokenData } = useApiAuth();
+  const [isInit, setIsInit] = useState(true);
   const router = useRouter();
   const { executarRequisicao, data, loading, error } = useApi();
   const { 
@@ -26,7 +27,7 @@ export default function useUsuarioInfo() {
   } = useApiPut();
 
   // Definindo valores locais
-  useEffect(() => {
+  useLayoutEffect(() => {
     const init = async () => {
       const usuarioInfo = localStorage.getItem(usuarioInfoKeyName);
       if (usuarioInfo) {
@@ -35,7 +36,7 @@ export default function useUsuarioInfo() {
       }
       await getUsuarioInfo();
     };
-    init();
+    if (isInit) init();
   }, [usuarioInfoKeyName, setUsuarioInfoState]);
   
   /**
@@ -109,6 +110,8 @@ export default function useUsuarioInfo() {
           apiUrlFuncionario,
           usuarioInfo.infoFuncionario,
         );
+        console.log(usuarioInfo.infoFuncionario);
+        console.log(respDataObj);
       } else {
         respDataObj = await executarRequisicaoPut(
           apiUrlUsuarioAdministrativo,

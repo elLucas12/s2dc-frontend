@@ -1,33 +1,41 @@
 import FormularioLogin from "@/components/FormularioLogin";
-import useApiAuth, { TIPO_USUARIO } from "@/hooks/useApiAuth";
-import { Redirect } from "expo-router";
+import { Box, Button } from "@mui/material";
+import { useRouter } from "expo-router";
 import React from "react";
-import { View } from "react-native";
+import { ScrollView, } from "react-native";
 
 export default function Index() {
-  const { autenticar, temToken, autenticacaoError, tokenData } = useApiAuth();
+  const router = useRouter();
 
-  // Verificando quais redirecionamentos fazer.
-  if (tokenData) {
-    const usuarioInfo = localStorage.getItem('usuario-info');
-    if (usuarioInfo) {
-      const usuarioInfoObj = JSON.parse(usuarioInfo);
-      switch (usuarioInfoObj.tipoUsuario) {
-        case TIPO_USUARIO.FUNCIONARIO:
-          return <Redirect href={"/(tabs)/minhasinformacoes"} />;
-        case TIPO_USUARIO.USUARIO_ADMINISTRATIVO:
-          return <Redirect href={"/(tabs)/processos"} />;
-        default:
-          console.error('Tipo de usuário inválido!');
-          break;
-      }
-    }
-    console.warn('[root-INDEX] Índice usuario-info não encontrado no ls');
+  const onPaginaRegistrar = async () => {
+    router.push({
+      pathname: '/registrar'
+    });
   }
 
   return (
-    <View>
-      <FormularioLogin />
-    </View>
+    <ScrollView>
+      <Box sx={{
+        margin: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+      }}>
+        <FormularioLogin />
+
+        <Button 
+          sx={{
+            margin: 'auto',
+            marginBottom: 4
+          }}
+          variant="outlined"
+          type="button"
+          onClick={onPaginaRegistrar}
+          onTouchStart={onPaginaRegistrar}
+        >
+          Registrar-se
+        </Button>
+      </Box>
+    </ScrollView>
   );
 }

@@ -13,7 +13,7 @@ export const accessTokenKeyName = 'access_token';
 export const usuarioInfoKeyName = 'usuario_info';
 
 export enum FuncionarioSexoEnum {
-  NDA = 0,
+  NDA = 'NDA',
   MASC = 'Masculino',
   FEM = 'Feminino',
   OUTRO = 'Outro',
@@ -26,7 +26,7 @@ export enum UsuarioAdministrativoPermissaoEnum {
 }
 
 export enum TipoSanguineoTipoEnum {
-  NDA = '',
+  NDA = 'NDA',
   A = 'A',
   B = 'B',
   AB = 'AB',
@@ -34,7 +34,7 @@ export enum TipoSanguineoTipoEnum {
 }
 
 export enum TipoSanguineoFatorRhEnum {
-  NDA = '',
+  NDA = 'NDA',
   POS = 'Positivo',
   NEG = 'Negativo',
 }
@@ -94,6 +94,16 @@ export class CadastroClinico {
   public tiposSanguineos: TipoSanguineo[] = [];
 }
 
+export interface InfoFuncionarioProps {
+  id?: number;
+  nome: string;
+  senha: string;
+  cpf: string;
+  ctps: string;
+  sexo: FuncionarioSexoEnum;
+  cadastrosClinicos?: CadastroClinico[];
+}
+
 export class InfoFuncionario {
   public id: number = 0;
   public nome: string = '';
@@ -102,6 +112,23 @@ export class InfoFuncionario {
   public ctps: string = '';
   public sexo: FuncionarioSexoEnum = FuncionarioSexoEnum.NDA;
   public cadastrosClinicos: CadastroClinico[] = [];
+
+  constructor(json?: Partial<InfoFuncionarioProps>) {
+    if (json) {
+      Object.assign(this, json);
+    }
+  }
+}
+
+export interface InfoUsuarioAdministrativoProps {
+  id?: number;
+  permissao?: UsuarioAdministrativoPermissaoEnum;
+  nome: string;
+  senha: string;
+  nomeDeUsuario: string;
+  email: string;
+  criadoEm: Date;
+  atualizadoEm: Date;
 }
 
 export class InfoUsuarioAdministrativo {
@@ -113,15 +140,33 @@ export class InfoUsuarioAdministrativo {
   public email: string = '';
   public criadoEm: Date = new Date();
   public atualizadoEm: Date = new Date();
+
+  constructor(json?: Partial<InfoUsuarioAdministrativoProps>) {
+    if (json) {
+      Object.assign(this, json);
+    }
+  }
 }
 
 export enum TipoUsuarioEnum {
   FUNCIONARIO,
   USUARIO_ADMINISTRATIVO,
-};
+}
+
+export interface UsuarioInfoProps {
+  tiposUsuario: TipoUsuarioEnum;
+  infoFuncionario: InfoFuncionario;
+  infoUsuarioAdministrativo: InfoUsuarioAdministrativo;
+}
 
 export class UsuarioInfo {
   public tipoUsuario: TipoUsuarioEnum = TipoUsuarioEnum.FUNCIONARIO;
   public infoUsuarioAdministrativo: InfoUsuarioAdministrativo = new InfoUsuarioAdministrativo();
   public infoFuncionario: InfoFuncionario = new InfoFuncionario();
+
+  constructor(json?: Partial<UsuarioInfo>) {
+    if (json) {
+      Object.assign(this, json);
+    }
+  }
 }

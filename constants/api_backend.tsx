@@ -44,7 +44,7 @@ export const apiUrlRegistrarFuncionario = apiBaseUrl+'/autenticacao/funcionario/
 export const apiUrlLoginUsuarioAdministrativo = apiBaseUrl+'/autenticacao/usuarioAdministrativo/login';
 
 /**
- * Rota da API REST para login de funcionário 
+ * Rota da API REST para registro de usuário administrativo 
  */
 export const apiUrlRegistrarUsuarioAdministrativo = apiBaseUrl+'/autenticacao/usuarioAdministrativo/registrar';
 
