@@ -40,33 +40,33 @@ export enum TipoSanguineoFatorRhEnum {
 }
 
 export class CirurgiaRegistrada {
-  public id: number = 0;
+  public id: number = NaN;
   public nome: string = '';
   public razao: string = '';
   public dataOperacao: Date = new Date();
 }
 
 export class DoencaRegistrada {
-  public id: number = 0;
+  public id: number = NaN;
   public nome: string = '';
   public cid: string = '';
   public dataConhecimento: Date = new Date();
 }
 
 export class AlergiaRegistrada {
-  public id: number = 0;
+  public id: number = NaN;
   public nome: string = '';
   public alimentosRelacionados: string = '';
 }
 
 export class TipoSanguineo {
-  public id: number = 0;
+  public id: number = NaN;
   public tipo: TipoSanguineoTipoEnum = TipoSanguineoTipoEnum.NDA;
   public fatorRh: TipoSanguineoFatorRhEnum = TipoSanguineoFatorRhEnum.NDA;
 }
 
 export class EventoProcAceite {
-  public id: number = 0;
+  public id: number = NaN;
   public titulo: string = '';
   public data: Date = new Date();
   public descricao: string = '';
@@ -76,7 +76,7 @@ export class EventoProcAceite {
 }
 
 export class ProcAceite {
-  public id: number = 0;
+  public id: number = NaN;
   public dataFim: Date = new Date();
   public dataInicio: Date = new Date();
   public criadoEm: Date = new Date();
@@ -85,7 +85,7 @@ export class ProcAceite {
 }
 
 export class CadastroClinico {
-  public id: number = 0;
+  public id: number = NaN;
   public numeroEmergencia: string = '';
   public procAceite: ProcAceite = new ProcAceite();
   public cirurgiasRegistradas: CirurgiaRegistrada[] = [];
@@ -105,7 +105,7 @@ export interface InfoFuncionarioProps {
 }
 
 export class InfoFuncionario {
-  public id: number = 0;
+  public id: number = NaN;
   public nome: string = '';
   public senha: string = '';
   public cpf: string = '';
@@ -132,7 +132,7 @@ export interface InfoUsuarioAdministrativoProps {
 }
 
 export class InfoUsuarioAdministrativo {
-  public id: number = 0;
+  public id: number = NaN;
   public permissao: UsuarioAdministrativoPermissaoEnum = UsuarioAdministrativoPermissaoEnum.VIS;
   public nome: string = '';
   public senha: string = '';

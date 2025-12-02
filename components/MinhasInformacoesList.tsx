@@ -1,7 +1,8 @@
-import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo } from "@/constants/default";
+import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
 import useUsuarioInfo from "@/hooks/useUsuarioInfo";
 import EditIcon from "@mui/icons-material/Edit";
 import FileCopyIcon from "@mui/icons-material/FileCopy";
+import LogoutIcon from "@mui/icons-material/Logout";
 import PlusOneIcon from "@mui/icons-material/PlusOne";
 import {
   Box,
@@ -18,12 +19,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { useRouter } from "expo-router";
 import React, { useLayoutEffect, useState } from "react";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 
 export default function MinhasInformacoesList() {
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
   const [formData, setFormData] = useState(new UsuarioInfo());
+  const router = useRouter();
   const [atualizado, setAtualizado] = useState(false);
   const [dialog, setDialog] = useState({
     visivel: false,
@@ -44,9 +47,22 @@ export default function MinhasInformacoesList() {
     const init = async () => {
       const usuarioInfo: UsuarioInfo | undefined = await getUsuarioInfo();
       if (usuarioInfo) {
-        // verificando se há cadastro clínico
-        const cadastroClinico = (usuarioInfo.infoFuncionario.cadastrosClinicos.length > 0);
-        setTemCampo({...temCampo, cadastroClinico});
+        // verificando se há cadastro clínico e seus campos
+        let temCampoAux = {
+          cadastroClinico: false,
+          cirurgiasRegistradas: false,
+          doencasRegistradas: false,
+          alergiasRegistradas: false,
+          tiposSanguineos: false,
+        };
+        if (usuarioInfo.infoFuncionario.cadastrosClinicos[0]) {
+          temCampoAux.cadastroClinico = (usuarioInfo.infoFuncionario.cadastrosClinicos.length > 0);
+          temCampoAux.cirurgiasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].cirurgiasRegistradas.length > 0);
+          temCampoAux.doencasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].doencasRegistradas.length > 0);
+          temCampoAux.alergiasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].alergiasRegistradas.length > 0);
+          temCampoAux.tiposSanguineos = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].tiposSanguineos.length > 0);
+          setTemCampo(temCampoAux);
+        }
 
         // armazenando informações atualizadas e/ou locais
         setFormData(usuarioInfo);
@@ -87,6 +103,14 @@ export default function MinhasInformacoesList() {
       corpo: 'Operação de atualização de dados remotos foi realizada com sucesso.'
     });
   };
+
+  const onLogout = async () => {
+    localStorage.removeItem(accessTokenKeyName);
+    localStorage.removeItem(usuarioInfoKeyName);
+    router.push({
+      pathname: '/',
+    });
+  }
 
   const onAdicionarInformacoesClinicas = async () => {
     let formDataAux = formData;
@@ -687,8 +711,7 @@ export default function MinhasInformacoesList() {
       
         <Box component="div" sx={styles.container}>
           <Box component="div" sx={{
-            paddingBottom: 10, 
-            paddingTop: 7, 
+            paddingTop: 4, 
             display: 'flex',
             flexDirection: 'column',
             margin: 'auto', 
@@ -703,6 +726,25 @@ export default function MinhasInformacoesList() {
               startIcon={<FileCopyIcon />}
             >{loading ? "Consultando dados..." : "Atualizar" }</Button>
           </Box>
+        </Box>
+        <Box component="div" sx={{
+            paddingTop: 10, 
+            display: 'flex',
+            flexDirection: 'column',
+            margin: 'auto', 
+            alignItems: 'center',
+            paddingBottom: 10
+          }}>
+          <Button 
+            sx={styles.button} 
+            variant="text" 
+            type="button"
+            startIcon={<LogoutIcon />}
+            onClick={onLogout}
+            onTouchStart={onLogout}
+          >
+            Sair da Conta (logout)
+          </Button>
         </Box>
         {error && <Typography sx={styles.error}>{error}</Typography>}
         <Box component="div" sx={{margin: 'auto', padding: 0}}>
@@ -722,7 +764,10 @@ export default function MinhasInformacoesList() {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialog({...dialog, visivel: false})}>
+          <Button 
+            onClick={() => setDialog({...dialog, visivel: false})}
+            onTouchStart={() => setDialog({...dialog, visivel: false})}
+          >
             Entendido
           </Button>
         </DialogActions>

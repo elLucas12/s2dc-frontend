@@ -1,15 +1,29 @@
-import { Box, Text } from "@react-native-material/core";
+import {
+  Box,
+  List,
+  Typography
+} from "@mui/material";
 import React from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
 export default function ProcessosList() {
   return(
-    <ScrollView>
-      <Text variant="h2">Lista de Processos</Text>
-      <Box>
-        
+    <Box sx={{
+      margin: 'auto',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      paddingTop: 5
+    }}>
+      <Typography variant="h4">Lista de Processos</Typography>
+      <Box component="div" sx={{
+        margin: 'auto'
+      }}>
+        <List>
+          
+        </List>
       </Box>
-    </ScrollView>
+    </Box>
   );
 }
 

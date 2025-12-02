@@ -73,3 +73,68 @@ export const apiUrlTemplateUsuarioAdministrativoId = (id: number) => {
 export const apiUrlTemplateFuncionarioId = (id: number) => {
   return formatUrlString(apiUrlFuncionario+'/{0}', id);
 };
+
+/**
+ * Rota da API REST para Cirurgia 
+ */
+export const apiUrlCirurgia = apiBaseUrl+'/cirurgia';
+
+/**
+ * Template da rota da API REST para Cirurgia.
+ * @param id ID da cirurgia
+ */
+export const apiUrlTemplateCirurgia = (id: number) => {
+  return formatUrlString(apiUrlCirurgia+'/{0}', id);
+};
+
+/**
+ * Rota da API REST para Doença 
+ */
+export const apiUrlDoenca = apiBaseUrl+'/doenca';
+
+/**
+ * Template da rota da API REST para Doença.
+ * @param id ID da doença
+ */
+export const apiUrlTemplateDoenca = (id: number) => {
+  return formatUrlString(apiUrlDoenca+'/{0}', id);
+};
+
+/**
+ * Rota da API REST para Alergia 
+ */
+export const apiUrlAlergia = apiBaseUrl+'/alergia';
+
+/**
+ * Template da rota da API REST para Alergia.
+ * @param id ID da alergia
+ */
+export const apiUrlTemplateAlergia = (id: number) => {
+  return formatUrlString(apiUrlAlergia+'/{0}', id);
+};
+
+/**
+ * Rota da API REST para Tipo Sanguineo 
+ */
+export const apiUrlTipoSanguineo = apiBaseUrl+'/tipoSanguineo';
+
+/**
+ * Template da rota da API REST para Tipo Sanguineo.
+ * @param id ID do tipo sanguineo
+ */
+export const apiUrlTemplateTipoSanguineo = (id: number) => {
+  return formatUrlString(apiUrlTipoSanguineo+'/{0}', id);
+};
+
+/**
+ * Rota da API REST para Medicamento 
+ */
+export const apiUrlMedicamento = apiBaseUrl+'/medicamento';
+
+/**
+ * Template da rota da API REST para Medicamento.
+ * @param id ID do medicamento
+ */
+export const apiUrlTemplateMedicamento = (id: number) => {
+  return formatUrlString(apiUrlMedicamento+'/{0}', id);
+};
