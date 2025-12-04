@@ -1,0 +1,63 @@
+name: Deploy (release principal)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.JS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm install
+
+      # nda.
+
+      # Publica o pacote de versão no github package (npm)
+      - name: "Publicar Pacote de Versão"
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release:
+    name: Criação de Release do Código
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Último commit
+        id: get_commit_msg
+        run: |
+          COMMIT_MSG=$(gh api repos/${{ github_repository }}/commits/${{ github.sha }} --jq '.commit.message')
+          ESCAPED_MSG=$(echo "$COMMIT_MSG" | sed -z 's/\n/\\n/g')
+          echo "commit_msg=$ESCAPED_MSG" >> $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Criando Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Release ${{ github.ref }}
+          body: |
+            ${{ steps.get_commit_msg.outputs.commit_msg }}
+          draft: false
+          prerelease: false

@@ -8,9 +8,6 @@ on:
     branches:
       - devel
 
-env:
-  BACKEND_API_URL: "127.0.0.1:3001"
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,11 +18,13 @@ jobs:
       - name: Configurar Node.JS
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '20'
           cache: 'npm'
 
       - name: Instalar dependências
         run: npm install
+
+      # Nda.
 
   release:
     name: Criação de Release do Código
@@ -53,6 +52,6 @@ jobs:
           tag_name: ${{ github.ref }}
           release_name: Release ${{ github.ref }}
           body: |
-            Atualização por ação: ${{ steps.get_commit_msg.outputs.commit_msg }}
+            ${{ steps.get_commit_msg.outputs.commit_msg }}
           draft: false
-          prerelease: false
+          prerelease: true
