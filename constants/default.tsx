@@ -65,6 +65,12 @@ export class TipoSanguineo {
   public fatorRh: TipoSanguineoFatorRhEnum = TipoSanguineoFatorRhEnum.NDA;
 }
 
+export class MedicamentoRegistrado {
+  public id: number | undefined = undefined;
+  public nome: string = '';
+  public dosagemMg: number = 0;
+}
+
 export class EventoProcAceite {
   public id: number | undefined = undefined;
   public titulo: string = '';
@@ -102,6 +108,7 @@ export class CadastroClinico {
   public doencasRegistradas: DoencaRegistrada[] = []
   public alergiasRegistradas: AlergiaRegistrada[] = [];
   public tipoSanguineo: TipoSanguineo = new TipoSanguineo();
+  public medicamentosRegistrados: MedicamentoRegistrado[] = [];
 
   constructor(json?: Partial<CadastroClinicoProps>) {
     if (json) {

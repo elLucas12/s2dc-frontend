@@ -1,5 +1,5 @@
-import { apiUrlFuncionario, apiUrlUsuarioAdministrativo } from "@/constants/api_backend";
-import { TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
+import { apiUrlAlergia, apiUrlCirurgia, apiUrlDoenca, apiUrlFuncionario, apiUrlMedicamento, apiUrlUsuarioAdministrativo } from "@/constants/api_backend";
+import { CadastroClinico, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
 import { useRouter } from "expo-router";
 import { useLayoutEffect, useState } from "react";
 import useApi from "./useApi";
@@ -101,11 +101,87 @@ export default function useUsuarioInfo() {
     await resetarRedirecionar();
   };
 
+  const criarInstancias = async (cad: CadastroClinico): Promise<CadastroClinico | undefined> => {
+    let idxs: number[] = [];
+
+    // Alergias
+    cad.alergiasRegistradas.forEach((val, idx) => {
+      if (!val.id) {
+        idxs.push(idx);
+      }
+    });
+    for (let i = 0; i < idxs.length; i++) {
+      const resp = await executarRequisicaoPost(
+        apiUrlAlergia,
+        cad.alergiasRegistradas[idxs[i]]
+      );
+      if (!resp) return;
+      cad.alergiasRegistradas[idxs[i]] = resp;
+    }
+    idxs = [];
+    
+    // Doenças
+    cad.doencasRegistradas.forEach((val, idx) => {
+      if (!val.id) {
+        idxs.push(idx);
+      }
+    });
+    for (let i = 0; i < idxs.length; i++) {
+      const resp = await executarRequisicaoPost(
+        apiUrlDoenca,
+        cad.doencasRegistradas[idxs[i]]
+      );
+      if (!resp) return;
+      cad.doencasRegistradas[idxs[i]] = resp;
+    }
+    idxs = [];
+
+    // Cirurgias
+    cad.cirurgiasRegistradas.forEach((val, idx) => {
+      if (!val.id) {
+        idxs.push(idx);
+      }
+    });
+    for (let i = 0; i < idxs.length; i++) {
+      const resp = await executarRequisicaoPost(
+        apiUrlCirurgia,
+        cad.cirurgiasRegistradas[idxs[i]]
+      );
+      if (!resp) return;
+      cad.cirurgiasRegistradas[idxs[i]] = resp;
+    }
+    idxs = [];
+
+    // Medicamentos
+    cad.medicamentosRegistrados.forEach((val, idx) => {
+      if (!val.id) {
+        idxs.push(idx);
+      }
+    });
+    for (let i = 0; i < idxs.length; i++) {
+      const resp = await executarRequisicaoPost(
+        apiUrlMedicamento,
+        cad.medicamentosRegistrados[idxs[i]]
+      );
+      if (!resp) return;
+      cad.medicamentosRegistrados[idxs[i]] = resp;
+    }
+
+    return cad;
+  }
+
   const setUsuarioInfo = async (usuarioInfo: UsuarioInfo, isAtualizacao?: boolean) => {
     // realizando requisição POST ao endpoint de informações correto
     let respDataObj;
     if (isAtualizacao) {
       if (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
+        let cad: CadastroClinico | undefined = usuarioInfo.infoFuncionario.cadastrosClinicos[usuarioInfo.infoFuncionario.cadastrosClinicos.length - 1];
+        if (cad) {
+          cad = await criarInstancias(cad);
+          if (!cad) throw new Error(`Não foi possível criar instâncias de cadastro clínico`);
+          usuarioInfo.infoFuncionario.cadastrosClinicos[usuarioInfo.infoFuncionario.cadastrosClinicos.length-1] = cad;
+        }
+
         respDataObj = await executarRequisicaoPut(
           apiUrlFuncionario,
           usuarioInfo.infoFuncionario,

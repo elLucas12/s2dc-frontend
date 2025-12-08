@@ -1,9 +1,8 @@
-import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
+import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, MedicamentoRegistrado, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
 import useUsuarioInfo from "@/hooks/useUsuarioInfo";
 import EditIcon from "@mui/icons-material/Edit";
 import FileCopyIcon from "@mui/icons-material/FileCopy";
 import LogoutIcon from "@mui/icons-material/Logout";
-import PlusOneIcon from "@mui/icons-material/PlusOne";
 import {
   Box,
   Button,
@@ -20,14 +19,17 @@ import {
   Typography,
 } from "@mui/material";
 import { useRouter } from "expo-router";
-import React, { useLayoutEffect, useState } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
+
+SplashScreen.preventAutoHideAsync();
 
 export default function MinhasInformacoesList() {
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
   const [formData, setFormData] = useState(new UsuarioInfo());
   const router = useRouter();
-  const [atualizado, setAtualizado] = useState(false);
+  const [carregado, setCarregado] = useState(false);
   const [dialog, setDialog] = useState({
     visivel: false,
     titulo: '',
@@ -38,38 +40,49 @@ export default function MinhasInformacoesList() {
     cirurgiasRegistradas: false,
     doencasRegistradas: false,
     alergiasRegistradas: false,
-    tiposSanguineos: false,
+    tipoSanguineo: false,
+    medicamentosRegistrados: false,
   })
 
   // Definindo valor inciais para furmulário
   // getUsuarioInfo é chamado por useEffect dentro do hook (carregando o state)
   useLayoutEffect(() => {
     const init = async () => {
-      const usuarioInfo: UsuarioInfo | undefined = await getUsuarioInfo();
-      if (usuarioInfo) {
-        // verificando se há cadastro clínico e seus campos
-        let temCampoAux = {
-          cadastroClinico: false,
-          cirurgiasRegistradas: false,
-          doencasRegistradas: false,
-          alergiasRegistradas: false,
-          tiposSanguineos: false,
-        };
-        if (usuarioInfo.infoFuncionario.cadastrosClinicos[0]) {
-          temCampoAux.cadastroClinico = (usuarioInfo.infoFuncionario.cadastrosClinicos.length > 0);
-          temCampoAux.cirurgiasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].cirurgiasRegistradas.length > 0);
-          temCampoAux.doencasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].doencasRegistradas.length > 0);
-          temCampoAux.alergiasRegistradas = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].alergiasRegistradas.length > 0);
-          temCampoAux.tiposSanguineos = (usuarioInfo.infoFuncionario.cadastrosClinicos[0].tiposSanguineos.length > 0);
+      try {
+        const usuarioInfo: UsuarioInfo | undefined = await getUsuarioInfo();
+        if (usuarioInfo) {
+          // verificando se há cadastro clínico e seus campos
+          let temCampoAux = {
+            cadastroClinico: false,
+            cirurgiasRegistradas: false,
+            doencasRegistradas: false,
+            alergiasRegistradas: false,
+            tipoSanguineo: false,
+            medicamentosRegistrados: false,
+          };
+          const cadastroClinico = usuarioInfo.infoFuncionario.cadastrosClinicos[usuarioInfo.infoFuncionario.cadastrosClinicos.length-1];
+          if (cadastroClinico) {
+            temCampoAux.cadastroClinico = true;
+            temCampoAux.cirurgiasRegistradas = (cadastroClinico.cirurgiasRegistradas.length > 0);
+            temCampoAux.doencasRegistradas = (cadastroClinico.doencasRegistradas.length > 0);
+            temCampoAux.alergiasRegistradas = (cadastroClinico.alergiasRegistradas.length > 0);
+            temCampoAux.medicamentosRegistrados = (cadastroClinico.medicamentosRegistrados.length > 0);
+            temCampoAux.tipoSanguineo = (cadastroClinico.tipoSanguineo !== undefined);
+          } else {
+            temCampoAux.cadastroClinico = false;
+          }
           setTemCampo(temCampoAux);
-        }
 
-        // armazenando informações atualizadas e/ou locais
-        setFormData(usuarioInfo);
-        setAtualizado(true);
+          // armazenando informações atualizadas e/ou locais
+          setFormData(usuarioInfo);
+        }
+      } catch (error) {
+        console.warn(error);
+      } finally {
+        setCarregado(true);
       }
     };
-    if (!atualizado) {
+    if (!carregado) {
       init();
     }
   }, [setFormData, getUsuarioInfo, loading, setTemCampo, temCampo]);
@@ -86,6 +99,18 @@ export default function MinhasInformacoesList() {
     const retDate = new Date(splitInt[0], splitInt[1]-1, splitInt[2]);
     return retDate;
   }
+
+  const valueCampoData = (data: any): string => {
+    const dataTextual = new Date(data).toLocaleDateString();
+    const split = dataTextual.split('/');
+    return `${split[2]}-${split[1]}-${split[0]}`;
+  }
+
+  const onLayoutRootView = useCallback(async () => {
+    if (carregado) {
+      await SplashScreen.hideAsync();
+    }
+  }, [carregado]);
 
   const lidarSubmissao = async () => {
     const resp = await setUsuarioInfo(formData, true);
@@ -150,15 +175,24 @@ export default function MinhasInformacoesList() {
 
   const onAdicionarTipoSanguineo = async () => {
     let formDataAux = formData;
-    formDataAux.infoFuncionario.cadastrosClinicos[0].tiposSanguineos.push(new TipoSanguineo());
+    formDataAux.infoFuncionario.cadastrosClinicos[0].tipoSanguineo = new TipoSanguineo();
     setFormData(formDataAux);
-    if (!temCampo.tiposSanguineos) {
-      setTemCampo({...temCampo, tiposSanguineos: true});
+    if (!temCampo.tipoSanguineo) {
+      setTemCampo({...temCampo, tipoSanguineo: true});
+    }
+  }
+  
+  const onAdicionarMedicamento = async () => {
+    let formDataAux = formData;
+    formDataAux.infoFuncionario.cadastrosClinicos[0].medicamentosRegistrados.push(new MedicamentoRegistrado());
+    setFormData(formDataAux);
+    if (!temCampo.medicamentosRegistrados) {
+      setTemCampo({...temCampo, medicamentosRegistrados: true});
     }
   }
 
   return (
-    <View>
+    <View onLayout={onLayoutRootView}>
       <Box 
         sx={{
           display: 'flex',
@@ -169,6 +203,12 @@ export default function MinhasInformacoesList() {
         component="form"
         onSubmit={(e) => {
           e.preventDefault();
+
+          // const formJson: { [key: string]: any } = {};
+          // (new FormData(e.currentTarget)).forEach((val, key) => {
+          //   formJson[key] = val;
+          // });
+          
           lidarSubmissao();
         }}
       >
@@ -190,19 +230,11 @@ export default function MinhasInformacoesList() {
         </Box>
 
         {/* 'Funcionario' */}
-        <Box sx={styles.containerInput} component="div">
-          <TextField
-            autoFocus={false}
-            required={true}
-            variant="filled"
-            margin="normal"
-            type="hidden"
-            fullWidth={true}
-            id="id"
-            name="id"
-            value={formData.infoFuncionario.id}
-            autoCapitalize="none"
-          />
+        <Box 
+          sx={styles.containerInput} 
+          component="div"
+          key={formData.infoFuncionario.id}
+        >
           <TextField
             autoFocus={false}
             required={true}
@@ -341,7 +373,7 @@ export default function MinhasInformacoesList() {
               <Typography variant="h6">Cadastro Clínico:</Typography>
               {formData.infoFuncionario.cadastrosClinicos && formData.infoFuncionario.cadastrosClinicos.map((cadastroClinico: CadastroClinico, indiceCadastroClinico: number) => {
                 return (
-                  <Box sx={styles.container} key={cadastroClinico.id} id={cadastroClinico.id.toString()}>
+                  <Box sx={styles.container} key={indiceCadastroClinico + 1}>
                     <TextField
                       autoFocus={false}
                       required={true}
@@ -363,21 +395,81 @@ export default function MinhasInformacoesList() {
                       value={cadastroClinico.numeroEmergencia}
                       autoCapitalize="none"
                     />
+
+                    {!temCampo.tipoSanguineo
+                      ? <Button 
+                          type="button"
+                          variant="contained"
+                          sx={styles.button}
+                          onClick={onAdicionarTipoSanguineo}
+                          onTouchStart={onAdicionarTipoSanguineo}
+                          startIcon={<EditIcon />}
+                        >Adicionar Tipo Sanguineo</Button>
+                      : <Box component="div" sx={styles.container}>
+                        <Box 
+                          component="div" 
+                          sx={styles.container}
+                        >
+                          <Typography variant="body1">Tipo Sanguineo:</Typography>
+                          <FormControl fullWidth sx={{
+                            marginTop: 2,
+                          }}>
+                            <InputLabel id="tipo-sanguineo-label">Tipo</InputLabel>
+                            <Select
+                              labelId="tipo-sanguineo-label"
+                              id="tipo-sanguineo-select"
+                              name="tipo"
+                              value={cadastroClinico.tipoSanguineo.tipo}
+                              label="Tipo"
+                              onChange={(e) => {
+                                e.preventDefault();
+                                const target = e.target;
+                                let infoFuncionario = formData.infoFuncionario;
+                                infoFuncionario.cadastrosClinicos[indiceCadastroClinico].tipoSanguineo.tipo = target.value;
+                                setFormData({...formData, infoFuncionario});
+                              }}
+                            >
+                              <MenuItem value={TipoSanguineoTipoEnum.NDA}>Não Marcado</MenuItem>
+                              <MenuItem value={TipoSanguineoTipoEnum.A}>A</MenuItem>
+                              <MenuItem value={TipoSanguineoTipoEnum.B}>B</MenuItem>
+                              <MenuItem value={TipoSanguineoTipoEnum.AB}>AB</MenuItem>
+                              <MenuItem value={TipoSanguineoTipoEnum.O}>O</MenuItem>
+                            </Select>
+                          </FormControl>
+
+                          <FormControl fullWidth sx={{
+                            marginTop: 2,
+                          }}>
+                            <InputLabel id="fatorRh-label">Fator RH</InputLabel>
+                            <Select
+                              labelId="fatorRh-label"
+                              id="fatorRh-select"
+                              name="fatorRh"
+                              value={cadastroClinico.tipoSanguineo.fatorRh
+                                ? cadastroClinico.tipoSanguineo.fatorRh
+                                : TipoSanguineoFatorRhEnum.NDA}
+                              label="Fator RH"
+                              onChange={(e) => {
+                                e.preventDefault();
+                                const target = e.target;
+                                let infoFuncionario = formData.infoFuncionario;
+                                infoFuncionario.cadastrosClinicos[indiceCadastroClinico].tipoSanguineo.fatorRh = target.value;
+                                setFormData({...formData, infoFuncionario});
+                              }}
+                            >
+                              <MenuItem value={TipoSanguineoFatorRhEnum.NDA}>Não Marcado</MenuItem>
+                              <MenuItem value={TipoSanguineoFatorRhEnum.NEG}>Negativo</MenuItem>
+                              <MenuItem value={TipoSanguineoFatorRhEnum.POS}>Positivo</MenuItem>
+                            </Select>
+                          </FormControl>
+                        </Box>
+                      </Box>
+                    }
                     
                     <Box sx={styles.container} component="div">
-                      {!temCampo.cirurgiasRegistradas
-                        ? <Button 
-                            type="button"
-                            variant="contained"
-                            sx={styles.button}
-                            onClick={onAdicionarCirurgia}
-                            onTouchStart={onAdicionarCirurgia}
-                            startIcon={<EditIcon />}
-                          >Adicionar Cirurgias</Button>
-                        : formData.infoFuncionario.cadastrosClinicos[indiceCadastroClinico].cirurgiasRegistradas
-                        && cadastroClinico.cirurgiasRegistradas.map((cirurgiaRegistrada: CirurgiaRegistrada, indiceCirurgiaRegistrada: number) => {
+                      {temCampo.cirurgiasRegistradas && cadastroClinico.cirurgiasRegistradas.map((cirurgiaRegistrada: CirurgiaRegistrada, indiceCirurgiaRegistrada: number) => {
                           return (
-                            <Box key={indiceCirurgiaRegistrada + 1} component="div" sx={styles.container} id={cirurgiaRegistrada.id.toString()}>
+                            <Box key={indiceCirurgiaRegistrada + 1} component="div" sx={styles.container}>
                               <Typography variant="body1">Cirurgia {indiceCirurgiaRegistrada + 1}</Typography>
                               <TextField
                                 autoFocus={false}
@@ -433,6 +525,7 @@ export default function MinhasInformacoesList() {
                                 placeholder="Data Operação"
                                 helperText="Data Operação"
                                 id="dataOperacaoCirurgia"
+                                value={valueCampoData(cirurgiaRegistrada.dataOperacao)}
                                 name="dataOperacao"
                                 onChange={(e) => {
                                   e.preventDefault();
@@ -448,34 +541,20 @@ export default function MinhasInformacoesList() {
                           );
                         })
                       }
-                      {temCampo.cirurgiasRegistradas
-                        && <Button 
-                          type="button"
-                          variant="contained"
-                          sx={styles.button}
-                          onClick={onAdicionarCirurgia}
-                          onTouchStart={onAdicionarCirurgia}
-                          startIcon={<PlusOneIcon />}
-                        >
-                          Cirurgia
-                        </Button>
-                      }
+                      <Button 
+                        type="button"
+                        variant="contained"
+                        sx={styles.button}
+                        onClick={onAdicionarCirurgia}
+                        onTouchStart={onAdicionarCirurgia}
+                        startIcon={<EditIcon />}
+                      >Adicionar Cirurgias</Button>
                     </Box>
                     
                     <Box component="div" sx={styles.container}>
-                      {!temCampo.doencasRegistradas
-                        ? <Button 
-                            type="button"
-                            variant="contained"
-                            sx={styles.button}
-                            onClick={onAdicionarDoenca}
-                            onTouchStart={onAdicionarDoenca}
-                            startIcon={<EditIcon />}
-                          >Adicionar Doença</Button>
-                        : formData.infoFuncionario.cadastrosClinicos[indiceCadastroClinico].doencasRegistradas
-                        && cadastroClinico.doencasRegistradas.map((doencaRegistrada: DoencaRegistrada, indiceDoencaRegistrada: number) => {
+                      {temCampo.doencasRegistradas && cadastroClinico.doencasRegistradas.map((doencaRegistrada: DoencaRegistrada, indiceDoencaRegistrada: number) => {
                           return (
-                            <Box key={indiceDoencaRegistrada + 1} component="div" sx={styles.container} id={doencaRegistrada.id.toString()}>
+                            <Box key={indiceDoencaRegistrada + 1} component="div" sx={styles.container}>
                               <Typography variant="body1">Doença {indiceDoencaRegistrada + 1}</Typography>
                               <TextField
                                 autoFocus={false}
@@ -532,6 +611,7 @@ export default function MinhasInformacoesList() {
                                 helperText="Data Conhecimento"
                                 id="dataConhecimentoDoenca"
                                 name="dataConhecimento"
+                                value={valueCampoData(doencaRegistrada.dataConhecimento)}
                                 onChange={(e) => {
                                   e.preventDefault();
                                   const target = e.target as HTMLInputElement;
@@ -546,31 +626,19 @@ export default function MinhasInformacoesList() {
                           );
                         })
                       }
-                      {temCampo.doencasRegistradas
-                      ? <Button 
+                      <Button 
                         type="button"
                         variant="contained"
                         sx={styles.button}
                         onClick={onAdicionarDoenca}
                         onTouchStart={onAdicionarDoenca}
-                        startIcon={<PlusOneIcon />}
-                      >Doença</Button>
-                      : undefined}
+                        startIcon={<EditIcon />}
+                      >Adicionar Doença</Button>
                     </Box>
                     <Box component="div" sx={styles.container}>
-                      {!temCampo.alergiasRegistradas
-                        ? <Button 
-                            type="button"
-                            variant="contained"
-                            sx={styles.button}
-                            onClick={onAdicionarAlergia}
-                            onTouchStart={onAdicionarAlergia}
-                            startIcon={<EditIcon />}
-                          >Adicionar Alergia</Button>
-                        : formData.infoFuncionario.cadastrosClinicos[indiceCadastroClinico].alergiasRegistradas
-                        && cadastroClinico.alergiasRegistradas.map((alergiaRegistrada: AlergiaRegistrada, indiceAlergiaRegistrada: number) => {
+                      {temCampo.alergiasRegistradas && cadastroClinico.alergiasRegistradas.map((alergiaRegistrada: AlergiaRegistrada, indiceAlergiaRegistrada: number) => {
                           return (
-                            <Box key={indiceAlergiaRegistrada + 1} component="div" sx={styles.container} id={alergiaRegistrada.id.toString()}>
+                            <Box key={indiceAlergiaRegistrada + 1} component="div" sx={styles.container}>
                               <Typography variant="body1">Alergia {indiceAlergiaRegistrada + 1}</Typography>
                               <TextField
                                 autoFocus={false}
@@ -620,88 +688,77 @@ export default function MinhasInformacoesList() {
                           );
                         })
                       }
-                      {temCampo.alergiasRegistradas
-                      ? <Button 
+                      <Button 
                         type="button"
                         variant="contained"
                         sx={styles.button}
                         onClick={onAdicionarAlergia}
                         onTouchStart={onAdicionarAlergia}
-                        startIcon={<PlusOneIcon />}
-                      >Alergia</Button>
-                      : undefined}
+                        startIcon={<EditIcon />}
+                      >Adicionar Alergia</Button>
                     </Box>
 
                     <Box component="div" sx={styles.container}>
-                      {!temCampo.tiposSanguineos
-                        ? <Button 
-                            type="button"
-                            variant="contained"
-                            sx={styles.button}
-                            onClick={onAdicionarTipoSanguineo}
-                            onTouchStart={onAdicionarTipoSanguineo}
-                            startIcon={<EditIcon />}
-                          >Adicionar Tipo Sanguineo</Button>
-                        : formData.infoFuncionario.cadastrosClinicos[indiceCadastroClinico].tiposSanguineos
-                        && cadastroClinico.tiposSanguineos.map((tipoSanguineo: TipoSanguineo, indiceTipoSanguineo: number) => {
+                      {temCampo.medicamentosRegistrados && cadastroClinico.medicamentosRegistrados.map((medicamentoRegistrado: MedicamentoRegistrado, indiceMedicamentoRegistrado: number) => {
                           return (
-                            <Box key={indiceTipoSanguineo + 1} component="div" sx={styles.container} id={tipoSanguineo.id.toString()}>
-                              <Typography variant="body1">Tipo Sanguineo:</Typography>
-                              <FormControl fullWidth sx={{
-                                marginTop: 2,
-                              }}>
-                                <InputLabel id="tipo-sanguineo-label">Tipo</InputLabel>
-                                <Select
-                                  labelId="tipo-sanguineo-label"
-                                  id="tipo-sanguineo-select"
-                                  name="tipo"
-                                  value={tipoSanguineo.tipo}
-                                  label="Tipo"
-                                  onChange={(e) => {
-                                    e.preventDefault();
-                                    const target = e.target;
-                                    let infoFuncionario = formData.infoFuncionario;
-                                    const tipoSanguineoIndex = infoFuncionario.cadastrosClinicos[0].tiposSanguineos.indexOf(tipoSanguineo);
-                                    infoFuncionario.cadastrosClinicos[0].tiposSanguineos[tipoSanguineoIndex].tipo = target.value;
-                                    setFormData({...formData, infoFuncionario});
-                                  }}
-                                >
-                                  <MenuItem value={TipoSanguineoTipoEnum.NDA}>Não Marcado</MenuItem>
-                                  <MenuItem value={TipoSanguineoTipoEnum.A}>A</MenuItem>
-                                  <MenuItem value={TipoSanguineoTipoEnum.B}>B</MenuItem>
-                                  <MenuItem value={TipoSanguineoTipoEnum.AB}>AB</MenuItem>
-                                  <MenuItem value={TipoSanguineoTipoEnum.O}>O</MenuItem>
-                                </Select>
-                              </FormControl>
-
-                              <FormControl fullWidth sx={{
-                                marginTop: 2,
-                              }}>
-                                <InputLabel id="fatorRh-label">Fator RH</InputLabel>
-                                <Select
-                                  labelId="fatorRh-label"
-                                  id="fatorRh-select"
-                                  name="fatorRh"
-                                  value={tipoSanguineo.fatorRh}
-                                  label="Fator RH"
-                                  onChange={(e) => {
-                                    e.preventDefault();
-                                    const target = e.target;
-                                    let infoFuncionario = formData.infoFuncionario;
-                                    const tipoSanguineoIndex = infoFuncionario.cadastrosClinicos[0].tiposSanguineos.indexOf(tipoSanguineo);
-                                    infoFuncionario.cadastrosClinicos[0].tiposSanguineos[tipoSanguineoIndex].fatorRh = target.value;
-                                    setFormData({...formData, infoFuncionario});
-                                  }}
-                                >
-                                  <MenuItem value={TipoSanguineoFatorRhEnum.NDA}>Não Marcado</MenuItem>
-                                  <MenuItem value={TipoSanguineoFatorRhEnum.NEG}>Negativo</MenuItem>
-                                  <MenuItem value={TipoSanguineoFatorRhEnum.POS}>Positivo</MenuItem>
-                                </Select>
-                              </FormControl>
+                            <Box key={indiceMedicamentoRegistrado + 1} component="div" sx={styles.container}>
+                              <Typography variant="body1">Medicamento {indiceMedicamentoRegistrado + 1}</Typography>
+                              <TextField
+                                autoFocus={false}
+                                required={true}
+                                variant="filled"
+                                margin="normal"
+                                type="text"
+                                fullWidth={true}
+                                placeholder="Nome Medicamento"
+                                label="Nome Medicamentop"
+                                value={medicamentoRegistrado.nome}
+                                id="nomeMedicamento"
+                                name="nome"
+                                onChange={(e) => {
+                                  e.preventDefault();
+                                  const target = e.target as HTMLInputElement;
+                                  let infoFuncionario = formData.infoFuncionario;
+                                  const medicamentoRegistradoIndex = infoFuncionario.cadastrosClinicos[0].medicamentosRegistrados.indexOf(medicamentoRegistrado);
+                                  infoFuncionario.cadastrosClinicos[0].medicamentosRegistrados[medicamentoRegistradoIndex].nome = target.value;
+                                  setFormData({...formData, infoFuncionario});
+                                }}
+                                autoCapitalize="none"
+                              />
+                              <TextField
+                                autoFocus={false}
+                                required={true}
+                                variant="filled"
+                                margin="normal"
+                                type="number"
+                                fullWidth={true}
+                                placeholder="Dosagem em Miligramas"
+                                label="Dosagem em Miligramas"
+                                value={medicamentoRegistrado.dosagemMg}
+                                id="dosagemMgMedicamentoRegistrado"
+                                name="dosagemMg"
+                                onChange={(e) => {
+                                  e.preventDefault();
+                                  const target = e.target as HTMLInputElement;
+                                  let infoFuncionario = formData.infoFuncionario;
+                                  const medicamentoRegistradoIndex = infoFuncionario.cadastrosClinicos[0].medicamentosRegistrados.indexOf(medicamentoRegistrado);
+                                  infoFuncionario.cadastrosClinicos[0].medicamentosRegistrados[medicamentoRegistradoIndex].dosagemMg = parseInt(target.value);
+                                  setFormData({...formData, infoFuncionario});
+                                }}
+                                autoCapitalize="none"
+                              />
                             </Box>
                           );
                         })
                       }
+                      <Button 
+                        type="button"
+                        variant="contained"
+                        sx={styles.button}
+                        onClick={onAdicionarMedicamento}
+                        onTouchStart={onAdicionarMedicamento}
+                        startIcon={<EditIcon />}
+                      >Adicionar Medicamento</Button>
                     </Box>
                   </Box>
                 );
@@ -748,8 +805,8 @@ export default function MinhasInformacoesList() {
         </Box>
         {error && <Typography sx={styles.error}>{error}</Typography>}
         <Box component="div" sx={{margin: 'auto', padding: 0}}>
-          {usuarioInfoState && <Typography variant='caption'>Resposta: {JSON.stringify(usuarioInfoState)}</Typography>}
-          {formData && <Typography variant='caption'><b>FormData: {JSON.stringify(formData)}</b></Typography>}
+          {/* {usuarioInfoState && <Typography variant='caption'>Resposta: {JSON.stringify(usuarioInfoState)}</Typography>} */}
+          {/* {formData && <Typography variant='caption'><b>FormData: {JSON.stringify(formData)}</b></Typography>} */}
         </Box>
       </Box>
 
@@ -784,6 +841,7 @@ const styles = StyleSheet.create({
         margin: 'auto',
         resizeMode: 'resize',
         minWidth: 600,
+        marginBottom: 3,
       },
       containerInput: {
         display: 'flex',
@@ -800,6 +858,7 @@ const styles = StyleSheet.create({
       container: {
         margin: 'auto',
         resizeMode: 'resize',
+        marginBottom: 3,
       },
       containerInput: {
         display: 'flex',
