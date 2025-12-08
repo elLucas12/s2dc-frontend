@@ -40,33 +40,33 @@ export enum TipoSanguineoFatorRhEnum {
 }
 
 export class CirurgiaRegistrada {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public nome: string = '';
   public razao: string = '';
   public dataOperacao: Date = new Date();
 }
 
 export class DoencaRegistrada {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public nome: string = '';
   public cid: string = '';
   public dataConhecimento: Date = new Date();
 }
 
 export class AlergiaRegistrada {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public nome: string = '';
   public alimentosRelacionados: string = '';
 }
 
 export class TipoSanguineo {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public tipo: TipoSanguineoTipoEnum = TipoSanguineoTipoEnum.NDA;
   public fatorRh: TipoSanguineoFatorRhEnum = TipoSanguineoFatorRhEnum.NDA;
 }
 
 export class EventoProcAceite {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public titulo: string = '';
   public data: Date = new Date();
   public descricao: string = '';
@@ -76,36 +76,52 @@ export class EventoProcAceite {
 }
 
 export class ProcAceite {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public dataFim: Date = new Date();
   public dataInicio: Date = new Date();
   public criadoEm: Date = new Date();
   public atualizadoEm: Date = new Date();
-  public eventoProcAceite: EventoProcAceite = new EventoProcAceite();
+  public eventosProcAceite: EventoProcAceite[] = [new EventoProcAceite()];
+}
+
+export interface CadastroClinicoProps {
+  id?: number;
+  numeroEmergencia?: string;
+  procAceite?: ProcAceite;
+  cirurgiasRegistradas?: CirurgiaRegistrada[];
+  doencasRegistradas?: DoencaRegistrada[];
+  alergiasRegistradas?: AlergiaRegistrada[];
+  tipoSanguineo?: TipoSanguineo;
 }
 
 export class CadastroClinico {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public numeroEmergencia: string = '';
   public procAceite: ProcAceite = new ProcAceite();
   public cirurgiasRegistradas: CirurgiaRegistrada[] = [];
   public doencasRegistradas: DoencaRegistrada[] = []
   public alergiasRegistradas: AlergiaRegistrada[] = [];
-  public tiposSanguineos: TipoSanguineo[] = [];
+  public tipoSanguineo: TipoSanguineo = new TipoSanguineo();
+
+  constructor(json?: Partial<CadastroClinicoProps>) {
+    if (json) {
+      Object.assign(this, json);
+    }
+  }
 }
 
 export interface InfoFuncionarioProps {
   id?: number;
-  nome: string;
-  senha: string;
-  cpf: string;
-  ctps: string;
-  sexo: FuncionarioSexoEnum;
+  nome?: string;
+  senha?: string;
+  cpf?: string;
+  ctps?: string;
+  sexo?: FuncionarioSexoEnum;
   cadastrosClinicos?: CadastroClinico[];
 }
 
 export class InfoFuncionario {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public nome: string = '';
   public senha: string = '';
   public cpf: string = '';
@@ -127,12 +143,13 @@ export interface InfoUsuarioAdministrativoProps {
   senha: string;
   nomeDeUsuario: string;
   email: string;
-  criadoEm: Date;
-  atualizadoEm: Date;
+  criadoEm?: Date;
+  atualizadoEm?: Date;
+  procsAceite?: ProcAceite[];
 }
 
 export class InfoUsuarioAdministrativo {
-  public id: number = NaN;
+  public id: number | undefined = undefined;
   public permissao: UsuarioAdministrativoPermissaoEnum = UsuarioAdministrativoPermissaoEnum.VIS;
   public nome: string = '';
   public senha: string = '';
@@ -140,6 +157,7 @@ export class InfoUsuarioAdministrativo {
   public email: string = '';
   public criadoEm: Date = new Date();
   public atualizadoEm: Date = new Date();
+  public procsAceite: ProcAceite[] = [new ProcAceite()];
 
   constructor(json?: Partial<InfoUsuarioAdministrativoProps>) {
     if (json) {

@@ -131,11 +131,8 @@ export default function FormularioLogin() {
     // dialog de erro
     setDialog({
       visivel: true,
-      titulo: 'Falha ao entrar',
-      corpo: (autenticacaoError === 'Login Inválido/Não autorizado!'
-        ? 'Login e senha inválidos! Tente novamente com outras credenciais.'
-        : 'Falha desconhecida ao logar, favor entrar em contato com administrador do sistema.'
-      )
+      titulo: 'Login Inválido',
+      corpo: `Tente novamente com outras credenciais. Erro: ${autenticacaoError}`
     });
 
     // sleep 2seg.
