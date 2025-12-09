@@ -1,11 +1,18 @@
 import { apiUrlAlergia, apiUrlCirurgia, apiUrlDoenca, apiUrlFuncionario, apiUrlMedicamento, apiUrlUsuarioAdministrativo } from "@/constants/api_backend";
 import { CadastroClinico, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
 import { useRouter } from "expo-router";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import useApi from "./useApi";
 import useApiAuth from "./useApiAuth";
 import useApiPost from "./useApiPost";
 import useApiPut from "./useApiPut";
+
+class ValoresLocaisInexistentes extends Error {
+  constructor(opcoes?: ErrorOptions) {
+    super('Valores locais inexistentes!', opcoes);
+    this.name = this.constructor.name;
+  }
+}
 
 export default function useUsuarioInfo() {
   const [usuarioInfoState, setUsuarioInfoState] = useState(new UsuarioInfo());
@@ -27,28 +34,24 @@ export default function useUsuarioInfo() {
   } = useApiPut();
 
   // Definindo valores locais
-  useLayoutEffect(() => {
+  useEffect(() => {
     const init = async () => {
-      const usuarioInfo = localStorage.getItem(usuarioInfoKeyName);
-      if (usuarioInfo) {
-        const usuarioInfoObj: UsuarioInfo = JSON.parse(usuarioInfo);
-        setUsuarioInfoState(usuarioInfoObj);
+      try {
+        const usuarioInfo = localStorage.getItem(usuarioInfoKeyName);
+        if (usuarioInfo) {
+          const usuarioInfoObj: UsuarioInfo = JSON.parse(usuarioInfo);
+          setUsuarioInfoState(usuarioInfoObj);
+        } else {
+          await resetarRedirecionar();
+        }
+      } catch (error) {
+        console.warn(error);
+      } finally {
+        setIsInit(false);
       }
-      await getUsuarioInfo();
     };
     if (isInit) init();
-  }, [usuarioInfoKeyName, setUsuarioInfoState]);
-  
-  /**
-   * Define valores locais (localStorage) e valores remotos no localStorage
-   */
-  const setLocalStorageValues = async () => {
-    const usuarioInfo = localStorage.getItem(usuarioInfoKeyName);
-    if (usuarioInfo) {
-      const usuarioInfoObj: UsuarioInfo = JSON.parse(usuarioInfo);
-      setUsuarioInfoState(usuarioInfoObj);
-    }
-  };
+  }, []);
 
   /**
    * Redireciona para a página de login e apaga dados do localStorage.
@@ -66,10 +69,28 @@ export default function useUsuarioInfo() {
    * @returns Atualiza o state 'data' e retorna os dados.
    */
   const getUsuarioInfo = async () => {
+    try {
+      const usuarioInfo = localStorage.getItem(usuarioInfoKeyName);
+      if (usuarioInfo) {
+        const usuarioInfoObj = JSON.parse(usuarioInfo);
+        setUsuarioInfoState(usuarioInfoObj);
+      } else {
+        await resetarRedirecionar();
+      }
+    } catch (error) {
+      console.warn(error);
+    } finally {
+      setIsInit(false);
+    }
+
+    const lsUsuarioInfo = localStorage.getItem(usuarioInfoKeyName);
+
     // Atualizando com dados remotos (com token existente)
-    if (await temToken()) {
+    if (await temToken() && lsUsuarioInfo) {
+      const usuarioInfo = JSON.parse(lsUsuarioInfo);
+      
       const respData = await executarRequisicao(
-        (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO
+        (usuarioInfo.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO
           ? apiUrlFuncionario
           : apiUrlUsuarioAdministrativo)
       );
@@ -80,20 +101,19 @@ export default function useUsuarioInfo() {
        * -> avança caso não existam ou ocorram erros.
       */
       if (!respData || error) {
-        if (!(usuarioInfoState.infoFuncionario.id === 0 && usuarioInfoState.infoUsuarioAdministrativo.id === 0)) {
-          resetarRedirecionar();
-        }
+        // if (!(usuarioInfoState.infoFuncionario.id === 0 && usuarioInfoState.infoUsuarioAdministrativo.id === 0)) {
+        //   resetarRedirecionar();
+        // }
         return;
       }
       
-      const usuarioInfoObj = usuarioInfoState;
-      if (usuarioInfoState.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
-        usuarioInfoObj.infoFuncionario = respData;
+      if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.FUNCIONARIO) {
+        usuarioInfo.infoFuncionario = respData;
       } else {
-        usuarioInfoObj.infoUsuarioAdministrativo = respData;
+        usuarioInfo.infoUsuarioAdministrativo = respData;
       }
-      setUsuarioInfoState(usuarioInfoObj);
-      return usuarioInfoObj;
+      setUsuarioInfoState(usuarioInfo);
+      return usuarioInfo;
     }
 
     // TODO: Fazer autenticação com armazenamento de (ident, senha) localmente
@@ -186,8 +206,8 @@ export default function useUsuarioInfo() {
           apiUrlFuncionario,
           usuarioInfo.infoFuncionario,
         );
-        console.log(usuarioInfo.infoFuncionario);
-        console.log(respDataObj);
+        // console.log(usuarioInfo.infoFuncionario);
+        // console.log(respDataObj);
       } else {
         respDataObj = await executarRequisicaoPut(
           apiUrlUsuarioAdministrativo,

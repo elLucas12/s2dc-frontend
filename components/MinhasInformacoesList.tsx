@@ -85,7 +85,7 @@ export default function MinhasInformacoesList() {
     if (!carregado) {
       init();
     }
-  }, [setFormData, getUsuarioInfo, loading, setTemCampo, temCampo]);
+  }, []);
 
   const validaDataTextual = (dataTextual: string): Date => {
     const split = dataTextual.split('-');

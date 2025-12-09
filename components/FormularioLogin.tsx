@@ -50,7 +50,6 @@ export default function FormularioLogin() {
           pathname: "/(tabs)/processos",
         });
       default:
-        console.error('Tipo de usuário inválido!');
         break;
     }
   }
@@ -62,9 +61,9 @@ export default function FormularioLogin() {
           let lsUsuarioInfo = localStorage.getItem(usuarioInfoKeyName);
           if (lsUsuarioInfo) {
             setUsuarioInfo(JSON.parse(lsUsuarioInfo));
-            setTemDadosLocais(true);
+            setTemDadosLocais(true); // redirecionamento ocorre no onLayout
           } else {
-            setTemDadosLocais(false);
+            setTemDadosLocais(false); // criação de um obj para o ls no submit
           }
         }
       } catch (error: any) {
@@ -74,7 +73,7 @@ export default function FormularioLogin() {
       }
     }
     if (!carregado) init();
-  }, [temToken, setCarregado, setUsuarioInfo, setTemDadosLocais]);
+  }, []);
 
   const onLayoutRootView = useCallback (async () => {
     if (carregado) {
@@ -100,7 +99,7 @@ export default function FormularioLogin() {
   };
 
   const lidarSubmissao = async () => {
-    const tipoUsuario = isLoginAdministrativo ? TipoUsuarioEnum.USUARIO_ADMINISTRATIVO : TipoUsuarioEnum.FUNCIONARIO;
+    const tipoUsuario = (isLoginAdministrativo ? TipoUsuarioEnum.USUARIO_ADMINISTRATIVO : TipoUsuarioEnum.FUNCIONARIO);
 
     // Realiza a autenticação do usuário
     const token = await autenticar(formData.ident, formData.senha, tipoUsuario);

@@ -82,7 +82,7 @@ export default function FormularioRegistrar() {
       }
     }
     if (!carregado) init();
-  }, [temToken, setCarregado, setUsuarioInfo, setTemDadosLocais]);
+  }, []);
 
   const onLayoutRootView = useCallback (async () => {
     if (carregado) {

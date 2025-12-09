@@ -7,6 +7,7 @@ export default function ProcessosLayout() {
       <Stack.Screen name="index" options={{
         headerShown: false,
       }} />
+      <Stack.Screen name='[procAceiteId]' options={{ headerShown: false }} />
     </Stack>
   );
 }
