@@ -1,10 +1,13 @@
-import { ProcAceite, TipoUsuarioEnum, UsuarioInfo } from '@/constants/default';
+import { apiUrlTemplateAprovarProc, apiUrlTemplateCancelarProc } from '@/constants/api_backend';
+import { EventoProcAceite, ProcAceite, TipoUsuarioEnum, UsuarioInfo } from '@/constants/default';
+import useApi from '@/hooks/useApi';
 import useUsuarioInfo from '@/hooks/useUsuarioInfo';
 import ApprovalIcon from '@mui/icons-material/Approval';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CancelIcon from '@mui/icons-material/Cancel';
+import CreateIcon from '@mui/icons-material/Create';
 import EventIcon from '@mui/icons-material/Event';
-import { AppBar, Box, Button, Icon, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography } from '@mui/material';
+import { AppBar, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Icon, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography } from '@mui/material';
 import { useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useCallback, useLayoutEffect, useState } from 'react';
@@ -16,7 +19,14 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
   const [carregado, setCarregado] = useState(false);
   const router = useRouter();
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
+  const { executarRequisicao, data, loading: loadingGet, error: errorGet } = useApi();
   const [procAceite, setProcAceite] = useState(new ProcAceite());
+  const [dialog, setDialog] = useState({
+    visivel: false,
+    titulo: '',
+    corpo: '',
+  });
+  const [reloadKey, setReloadKey] = useState(0);
 
   useLayoutEffect(() => {
     const init = async () => {
@@ -48,8 +58,66 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
     }
   }, [carregado]);
 
+  const forcarReload = () => {
+    setReloadKey(prev => prev + 1);
+  }
+
+  const onAprovarProcesso = async (e: any) => {
+    e.preventDefault();
+    const resp = await executarRequisicao(apiUrlTemplateAprovarProc(procAceiteId));
+    if (!resp || errorGet) {
+      setDialog({
+        visivel: true,
+        titulo: 'Falha ao aprovar processo!',
+        corpo: 'Favor consultar o administrador do sistema se o problema persistir'
+      });
+      return;
+    }
+    setDialog({
+      visivel: true,
+      titulo: 'Processo Aprovado com Sucesso!',
+      corpo: ''
+    });
+
+    forcarReload();
+  }
+
+  const onAdicionarEvento = async (e: any) => {
+    e.preventDefault();
+    let usuarioInfo = usuarioInfoState;
+    if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO) {
+      let procIdx = usuarioInfo.infoUsuarioAdministrativo.procsAceite.findIndex((proc) => proc.id === procAceiteId);
+      usuarioInfo.infoUsuarioAdministrativo.procsAceite[procIdx].eventosProcAceite.push(new EventoProcAceite());
+    } else {
+      let cadIdx = usuarioInfo.infoFuncionario.cadastrosClinicos.findIndex((cad) => cad.procAceite.id === procAceiteId);
+      usuarioInfo.infoFuncionario.cadastrosClinicos[cadIdx].procAceite.eventosProcAceite.push(new EventoProcAceite());
+    }
+    setUsuarioInfo(usuarioInfo);
+    forcarReload();
+  }
+
+  const onCancelarProcesso = async (e: any) => {
+    e.preventDefault();
+    const resp = await executarRequisicao(apiUrlTemplateCancelarProc(procAceiteId));
+    if (!resp || errorGet) {
+      setDialog({
+        visivel: true,
+        titulo: 'Falha ao cancelar processo!',
+        corpo: 'Favor consultar o administrador do sistema se o problema persistir'
+      });
+      return;
+    }
+    setDialog({
+      visivel: true,
+      titulo: 'Processo Cancelado com Sucesso!',
+      corpo: ''
+    });
+
+    forcarReload();
+  }
+
   return (
-    <View onLayout={onLayoutRootView}>
+    <View onLayout={onLayoutRootView} key={reloadKey}>
       <AppBar position='static'>
         <Toolbar>
           <IconButton
@@ -58,7 +126,9 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
             aria-label='back'
             onClick={(e) => {
               e.preventDefault();
-              router.back();
+              router.push({
+                pathname: '/(tabs)/processos'
+              });
             }}
           >
             <ArrowBackIcon />
@@ -80,13 +150,24 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
         margin: 'auto',
         paddingTop: 5
       }}>
-        <Typography variant="h4">Processo Número {procAceite.id}</Typography>
-        <Typography variant="subtitle1">Atualizado em {new Date(procAceite.atualizadoEm).toLocaleDateString()}</Typography>
+        <Typography variant="h4">
+          Processo Número {procAceite.id}
+        </Typography>
+        <Typography variant="subtitle1">
+          Atualizado em {new Date(procAceite.atualizadoEm).toLocaleDateString()}
+        </Typography>
+        {procAceite.aprovado && <Typography variant="subtitle2" color="success">
+          Processo já aprovado
+        </Typography>}
+        {procAceite.cancelado && <Typography variant="subtitle2" color="warning">
+          Processo foi cancelado
+        </Typography>}
         <Box sx={{
           margin: 'auto',
         }}>
           <List sx={{
             display: 'flex',
+            margin: 'auto'
           }}>
             {procAceite.eventosProcAceite.map((evento, eventoIdx) => {
               return (
@@ -127,6 +208,23 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
               );
             })}
           </List>
+          <Box sx={{
+            margin: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}>
+            <Button 
+              variant="text" 
+              type="button"
+              disabled={procAceite.aprovado || procAceite.cancelado}
+              startIcon={<CreateIcon />}
+              onClick={onAdicionarEvento}
+              onTouchStart={onAdicionarEvento}
+            >
+              Criar Evento
+            </Button>
+          </Box>
         </Box>
         <Box component='div' sx={{
           margin: 'auto',
@@ -139,7 +237,10 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
             variant="text" 
             type="button"
             color='success'
+            disabled={procAceite.aprovado}
             startIcon={<ApprovalIcon />}
+            onClick={onAprovarProcesso}
+            onTouchStart={onAprovarProcesso}
             sx={{
               marginTop: 5,
               marginRight: 3,
@@ -152,6 +253,9 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
             type="button"
             startIcon={<CancelIcon />}
             color='error'
+            disabled={procAceite.cancelado}
+            onClick={onCancelarProcesso}
+            onTouchStart={onCancelarProcesso}
             sx={{
               marginTop: 5,
               marginLeft: 3,
@@ -161,6 +265,27 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
           </Button>
         </Box>
       </Box>
+
+      {/* Dialog de eventos */}
+      <Dialog
+        open={dialog.visivel}
+        onClose={() => setDialog({...dialog, visivel: false})}
+      >
+        <DialogTitle>{dialog.titulo}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {dialog.corpo}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={() => setDialog({...dialog, visivel: false})}
+            onTouchStart={() => setDialog({...dialog, visivel: false})}
+          >
+            Entendido
+          </Button>
+        </DialogActions>
+      </Dialog>
     </View>
   );
 }

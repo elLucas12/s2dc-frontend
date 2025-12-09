@@ -30,6 +30,8 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
   const router = useRouter();
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
   const [evento, setEvento] = useState(new EventoProcAceite());
+  const [procCancelado, setProcCancelado] = useState(false);
+  const [procAprovado, setProcAprovado] = useState(false);
   const [tipoUsuario, setTipoUsuario] = useState(TipoUsuarioEnum.FUNCIONARIO);
   const [tituloEditavel, setTituloEditavel] = useState(false);
   const [descricaoEditavel, setDescricaoEditavel] = useState(false);
@@ -46,19 +48,25 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
         const usuarioInfo: UsuarioInfo | undefined = await getUsuarioInfo();
         if (usuarioInfo) {
           let eventoAux;
+          let procCanceladoAux: boolean;
+          let procAprovadoAux: boolean;
           if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO) {
             setTipoUsuario(TipoUsuarioEnum.USUARIO_ADMINISTRATIVO);
-            eventoAux = usuarioInfo.infoUsuarioAdministrativo.procsAceite
-              .filter((proc) => proc.id === procAceiteId)[0].eventosProcAceite
-              .filter((evento) => evento.id === eventoId)[0];
+            let proc = usuarioInfo.infoUsuarioAdministrativo.procsAceite.filter((proc) => proc.id === procAceiteId)[0];
+            eventoAux = proc.eventosProcAceite.filter((evento) => evento.id === eventoId)[0];
+            procCanceladoAux = proc.cancelado;
+            procAprovadoAux = proc.aprovado;
           } else {
             setTipoUsuario(TipoUsuarioEnum.FUNCIONARIO);
-            eventoAux = usuarioInfo.infoFuncionario.cadastrosClinicos
-              .filter((cad) => cad.procAceite.id === procAceiteId)[0].procAceite.eventosProcAceite
-              .filter((evento) => evento.id === eventoId)[0];
+            let cad = usuarioInfo.infoFuncionario.cadastrosClinicos.filter((cad) => cad.procAceite.id === procAceiteId)[0];
+            eventoAux = cad.procAceite.eventosProcAceite.filter((evento) => evento.id === eventoId)[0];
+            procCanceladoAux = cad.procAceite.cancelado;
+            procAprovadoAux = cad.procAceite.aprovado;
           }
-          // armazenando informações atualizadas e/ou locais
+          // armazenando informações atualizadas e/ou locais & estados
           setEvento(eventoAux);
+          setProcAprovado(procAprovadoAux);
+          setProcCancelado(procCanceladoAux);
         }
       } catch (error) {
         console.warn(error);
@@ -130,7 +138,6 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
           margin: 'auto',
           marginTop: 5,
         }}>
-
           {/* TÍTULO EDITÁVEL */}
           <Box component="div" sx={{
             margin: 'auto',
@@ -210,6 +217,7 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
                 <IconButton
                   edge='end'
                   aria-label='edit'
+                  disabled={procAprovado || procCancelado}
                   onClick={() => setTituloEditavel(true)}
                 >
                   <EditIcon />
@@ -224,6 +232,20 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
             }}>
               Detalhe do evento ID {evento.id}
             </Typography>
+
+            <Box component="div" sx={{ // TODO: Desativar edição de itens quando proc cancelado ou aprovado.
+              margin: 'auto',
+              alignItems: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+            }}>
+              {procAprovado && <Typography variant="subtitle2" color="success">
+                Processo Aprovado
+              </Typography>}
+              {procCancelado && <Typography variant="subtitle2" color="warning">
+                Processo Cancelado
+              </Typography>}
+            </Box>
           </Box>
 
           {/* DESCRIÇÃO EDITÁVEL */}
@@ -310,6 +332,7 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
                 <IconButton
                   edge='end'
                   aria-label='edit'
+                  disabled={procAprovado || procCancelado}
                   onClick={() => setDescricaoEditavel(true)}
                 >
                   <EditIcon />
@@ -400,6 +423,7 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
                 <IconButton
                   edge='end'
                   aria-label='edit'
+                  disabled={procAprovado || procCancelado}
                   onClick={() => setCorpoEditavel(true)}
                 >
                   <EditIcon />

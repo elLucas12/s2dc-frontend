@@ -83,6 +83,8 @@ export class EventoProcAceite {
 
 export class ProcAceite {
   public id: number | undefined = undefined;
+  public cancelado: boolean = false;
+  public aprovado: boolean = false;
   public dataFim: Date = new Date();
   public dataInicio: Date = new Date();
   public criadoEm: Date = new Date();

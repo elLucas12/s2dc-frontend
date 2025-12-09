@@ -43,6 +43,7 @@ export default function MinhasInformacoesList() {
     tipoSanguineo: false,
     medicamentosRegistrados: false,
   })
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Definindo valor inciais para furmulário
   // getUsuarioInfo é chamado por useEffect dentro do hook (carregando o state)
@@ -87,6 +88,10 @@ export default function MinhasInformacoesList() {
     }
   }, []);
 
+  const forcarReload = () => {
+    setReloadKey(prev => prev + 1);
+  }
+
   const validaDataTextual = (dataTextual: string): Date => {
     const split = dataTextual.split('-');
     if (split.length !== 3) {
@@ -127,6 +132,7 @@ export default function MinhasInformacoesList() {
       titulo: 'Dados Atualizados com Sucesso!',
       corpo: 'Operação de atualização de dados remotos foi realizada com sucesso.'
     });
+    forcarReload();
   };
 
   const onLogout = async () => {
@@ -144,6 +150,7 @@ export default function MinhasInformacoesList() {
     if (!temCampo.cadastroClinico) {
       setTemCampo({...temCampo, cadastroClinico: true});
     }
+    forcarReload();
   }
 
   const onAdicionarCirurgia = async () => {
@@ -153,6 +160,7 @@ export default function MinhasInformacoesList() {
     if (!temCampo.cirurgiasRegistradas) {
       setTemCampo({...temCampo, cirurgiasRegistradas: true});
     }
+    forcarReload();
   }
 
   const onAdicionarDoenca = async () => {
@@ -162,6 +170,7 @@ export default function MinhasInformacoesList() {
     if (!temCampo.doencasRegistradas) {
       setTemCampo({...temCampo, doencasRegistradas: true});
     }
+    forcarReload();
   }
 
   const onAdicionarAlergia = async () => {
@@ -171,6 +180,7 @@ export default function MinhasInformacoesList() {
     if (!temCampo.alergiasRegistradas) {
       setTemCampo({...temCampo, alergiasRegistradas: true});
     }
+    forcarReload();
   }
 
   const onAdicionarTipoSanguineo = async () => {
@@ -180,6 +190,7 @@ export default function MinhasInformacoesList() {
     if (!temCampo.tipoSanguineo) {
       setTemCampo({...temCampo, tipoSanguineo: true});
     }
+    forcarReload();
   }
   
   const onAdicionarMedicamento = async () => {
@@ -189,10 +200,11 @@ export default function MinhasInformacoesList() {
     if (!temCampo.medicamentosRegistrados) {
       setTemCampo({...temCampo, medicamentosRegistrados: true});
     }
+    forcarReload();
   }
 
   return (
-    <View onLayout={onLayoutRootView}>
+    <View onLayout={onLayoutRootView} key={reloadKey}>
       <Box 
         sx={{
           display: 'flex',

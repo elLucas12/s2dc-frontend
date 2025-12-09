@@ -138,3 +138,19 @@ export const apiUrlMedicamento = apiBaseUrl+'/medicamento';
 export const apiUrlTemplateMedicamento = (id: number) => {
   return formatUrlString(apiUrlMedicamento+'/{0}', id);
 };
+
+/**
+ * Template da rota da API REST para cancelamento de procAceite.
+ * @param id ID do procAceite
+ */
+export const apiUrlTemplateCancelarProc = (id: number) => {
+  return formatUrlString(apiBaseUrl+'/usuarioAdministrativo/procAceite/{0}/cancelar', id);
+};
+
+/**
+ * Template da rota da API REST para aprovação de procAceite.
+ * @param id ID do procAceite
+ */
+export const apiUrlTemplateAprovarProc = (id: number) => {
+  return formatUrlString(apiBaseUrl+'/usuarioAdministrativo/procAceite/{0}/aprovar', id);
+};
