@@ -1,5 +1,7 @@
-import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, MedicamentoRegistrado, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
+import { AlergiaRegistrada, CadastroClinico, CirurgiaRegistrada, DoencaRegistrada, FuncionarioSexoEnum, InfoFuncionario, MedicamentoRegistrado, TipoSanguineo, TipoSanguineoFatorRhEnum, TipoSanguineoTipoEnum, TipoUsuarioEnum, UsuarioInfo, accessTokenKeyName, usuarioInfoKeyName } from "@/constants/default";
+import useApiRegister from "@/hooks/useApiRegister";
 import useUsuarioInfo from "@/hooks/useUsuarioInfo";
+import AddIcon from '@mui/icons-material/Add';
 import EditIcon from "@mui/icons-material/Edit";
 import FileCopyIcon from "@mui/icons-material/FileCopy";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -28,6 +30,7 @@ SplashScreen.preventAutoHideAsync();
 export default function MinhasInformacoesList() {
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
   const [formData, setFormData] = useState(new UsuarioInfo());
+  const { registrar, registrarError, loading: loadingRegistrar }=  useApiRegister();
   const router = useRouter();
   const [carregado, setCarregado] = useState(false);
   const [dialog, setDialog] = useState({
@@ -203,6 +206,282 @@ export default function MinhasInformacoesList() {
     forcarReload();
   }
 
+  const onAdicionarFuncionario = async () => {
+    setDialog({
+      visivel: true,
+      titulo: '',
+      corpo: '',
+    });
+  }
+
+  if (
+    formData.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO 
+    && usuarioInfoState.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO
+  ) {
+    return (
+      <View onLayout={onLayoutRootView}>
+        <Box 
+          component="form" 
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            // lidarSubmissao();
+          }}
+        >
+          <Box sx={styles.container} component="div">
+            <Typography variant="h4" sx={styles.title}>
+              Informações de Cadastro
+            </Typography>
+            <Typography variant="body1" component="div" sx={styles.titleCaption}>
+              Estas são suas informações cadastrais como <b></b> dentro do sistema!
+            </Typography>
+            <Typography variant="body1" component="div" sx={styles.titleCaption}>
+              Escrevas novas informações no formulário abaixo para atualiza-las.
+            </Typography>
+          </Box>
+          <Box 
+            sx={styles.containerInput} 
+            component="div"
+            key={formData.infoUsuarioAdministrativo.id}
+          >
+            <TextField
+              autoFocus={false}
+              required={true}
+              variant="filled"
+              margin="normal"
+              type="text"
+              fullWidth={true}
+              placeholder="Nome"
+              label="Nome"
+              disabled={true}
+              id="nome"
+              name="nome"
+              value={formData.infoUsuarioAdministrativo.nome}
+              autoCapitalize="none"
+            />
+            <TextField
+              autoFocus={false}
+              required={true}
+              variant="filled"
+              margin="normal"
+              type="text"
+              fullWidth={true}
+              placeholder="Nome de Usuário"
+              label="Nome de Usuário"
+              disabled={true}
+              id="nomeDeUsuario"
+              name="nomeDeUsuario"
+              value={formData.infoUsuarioAdministrativo.nomeDeUsuario}
+              autoCapitalize="none"
+            />
+            <TextField
+              autoFocus={false}
+              required={true}
+              variant="filled"
+              margin="normal"
+              type="email"
+              fullWidth={true}
+              placeholder="Endereço de E-mail"
+              label="Endereço de E-mail"
+              disabled={true}
+              id="email"
+              name="email"
+              value={formData.infoUsuarioAdministrativo.email}
+              autoCapitalize="none"
+            />
+          </Box>
+          <Box component="div" sx={styles.container}>
+            <Box component="div" sx={{
+              paddingTop: 4, 
+              display: 'flex',
+              flexDirection: 'column',
+              margin: 'auto', 
+              alignItems: 'center'
+            }}>
+              <Button 
+                sx={styles.button} 
+                variant="outlined" 
+                // disabled={loading} 
+                disabled={true}
+                loading={loading}
+                type="submit"
+                startIcon={<FileCopyIcon />}
+              >{loading ? "Consultando dados..." : "Atualizar" }</Button>
+            </Box>
+          </Box>
+          <Box component="div" sx={{
+            paddingTop: 10, 
+            display: 'flex',
+            flexDirection: 'row',
+            margin: 'auto', 
+            alignItems: 'center',
+            paddingBottom: 10,
+          }}>
+            <Button 
+              sx={styles.button} 
+              variant="text" 
+              type="button"
+              color="error"
+              startIcon={<LogoutIcon />}
+              onClick={onLogout}
+              onTouchStart={onLogout}
+            >
+              Sair da Conta (logout)
+            </Button>
+            <Button 
+              sx={styles.button} 
+              variant="contained" 
+              type="button"
+              startIcon={<AddIcon />}
+              onClick={onAdicionarFuncionario}
+              onTouchStart={onAdicionarFuncionario}
+            >
+              Adicionar Funcionário
+            </Button>
+          </Box>
+          {error && <Typography sx={styles.error}>{error}</Typography>}
+        </Box>
+        <Dialog
+          open={dialog.visivel}
+          onClose={() => setDialog({...dialog, visivel: false})}
+        >
+          <DialogTitle>Adicionar Novo Funcionário</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Preencha os seguintes campos para adicionar um novo funcionário.
+            </DialogContentText>
+            <Box
+              component="form"
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                margin: 'auto'
+              }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                
+                // objeto json do formulário
+                const formJson: { [key: string]: any } = {};
+                (new FormData(e.currentTarget)).forEach((val, key) => {
+                  formJson[key] = val;
+                });
+
+                // cria objeto de funcionário para submissão
+                let newFuncionario = new InfoFuncionario();
+                newFuncionario.nome = formJson['nome'];
+                newFuncionario.cpf = formJson['cpf'];
+                newFuncionario.ctps = formJson['ctps'];
+                newFuncionario.sexo = formJson['sexo'];
+                newFuncionario.senha = formJson['senha'];
+
+                // realiza submissão dos dados do novo funcionário
+                const resp = await registrar({
+                  tipoUsuario: TipoUsuarioEnum.FUNCIONARIO,
+                  infoUsuarioTipado: newFuncionario,
+                });
+                if (!resp) {
+                  alert('Falha ao registrar! Consulte o admin');
+                  return;
+                }
+                alert('Registrado com sucesso!');
+              }}
+            >
+              <TextField
+                autoFocus={false}
+                required={true}
+                variant="standard"
+                margin="normal"
+                type="text"
+                fullWidth={true}
+                placeholder="Nome Funcionário"
+                label="Nome Funcionário"
+                id="nome"
+                name="nome"
+                autoCapitalize="none"
+              />
+              <TextField
+                autoFocus={false}
+                required={true}
+                variant="standard"
+                margin="normal"
+                type="text"
+                fullWidth={true}
+                placeholder="CPF Funcionário"
+                label="CPF Funcionário"
+                id="cpf"
+                name="cpf"
+                autoCapitalize="none"
+              />
+              <TextField
+                autoFocus={false}
+                required={true}
+                variant="standard"
+                margin="normal"
+                type="text"
+                fullWidth={true}
+                placeholder="CTPS Funcionário"
+                label="CTPS Funcionário"
+                id="ctps"
+                name="ctps"
+                autoCapitalize="none"
+              />
+              <FormControl fullWidth sx={{
+                marginTop: 2,
+              }}>
+                <InputLabel id="sexo-label">Sexo</InputLabel>
+                <Select
+                  labelId="sexo"
+                  id="sexo-select"
+                  name="sexo"
+                  label="Sexo"
+                >
+                  <MenuItem value={FuncionarioSexoEnum.NDA}>Não Marcado</MenuItem>
+                  <MenuItem value={FuncionarioSexoEnum.MASC}>Masculino</MenuItem>
+                  <MenuItem value={FuncionarioSexoEnum.FEM}>Feminino</MenuItem>
+                  <MenuItem value={FuncionarioSexoEnum.OUTRO}>Outros</MenuItem>
+                </Select>
+              </FormControl>
+              <TextField
+                autoFocus={false}
+                required={true}
+                variant="standard"
+                margin="normal"
+                type="password"
+                fullWidth={true}
+                placeholder="Senha Funcionário"
+                label="Senha Funcionário"
+                id="senha"
+                name="senha"
+                autoCapitalize="none"
+              />
+              <Button
+                type="submit"
+                variant="contained"
+                loading={loadingRegistrar}
+                disabled={loadingRegistrar}
+              >
+                {loadingRegistrar ? 'Registrando...' : 'Registrar'}
+              </Button>
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button 
+              onClick={() => setDialog({...dialog, visivel: false})}
+              onTouchStart={() => setDialog({...dialog, visivel: false})}
+              disabled={loadingRegistrar ? true : false}
+            >
+              Cancelar
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </View>
+    );
+  }
   return (
     <View onLayout={onLayoutRootView} key={reloadKey}>
       <Box 

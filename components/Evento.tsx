@@ -506,7 +506,7 @@ export default function Evento({ procAceiteId, eventoId }: { procAceiteId: numbe
         }}>
           <Box component="div" sx={{
             margin: 'auto',
-            textAlign: 'center',
+            textAlign: 'center'
           }}>
             <Typography gutterBottom variant="h4">
               {evento.titulo}

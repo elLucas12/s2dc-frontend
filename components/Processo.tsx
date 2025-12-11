@@ -18,6 +18,7 @@ SplashScreen.preventAutoHideAsync();
 export default function Processo({ procAceiteId }: { procAceiteId: number }) {
   const [carregado, setCarregado] = useState(false);
   const router = useRouter();
+  const [tipoUsuario, setTipoUsuario] = useState(TipoUsuarioEnum.FUNCIONARIO);
   const { getUsuarioInfo, setUsuarioInfo, loading, error, usuarioInfoState } = useUsuarioInfo();
   const { executarRequisicao, data, loading: loadingGet, error: errorGet } = useApi();
   const [procAceite, setProcAceite] = useState(new ProcAceite());
@@ -35,6 +36,7 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
         if (usuarioInfo) {
           let procAceiteAux;
           if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO) {
+            setTipoUsuario(TipoUsuarioEnum.USUARIO_ADMINISTRATIVO);
             procAceiteAux = usuarioInfo.infoUsuarioAdministrativo.procsAceite.filter((proc) => proc.id === procAceiteId)[0];
           } else {
             procAceiteAux = usuarioInfo.infoFuncionario.cadastrosClinicos.filter((cad) => cad.procAceite.id === procAceiteId)[0].procAceite;
@@ -84,15 +86,22 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
 
   const onAdicionarEvento = async (e: any) => {
     e.preventDefault();
+
+    let newEvento = new EventoProcAceite();
+    newEvento.titulo = 'Título';
+    newEvento.corpo = 'Corpo Textual do evento';
+    newEvento.descricao = 'Descrição curta do evento';
+
     let usuarioInfo = usuarioInfoState;
     if (usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO) {
       let procIdx = usuarioInfo.infoUsuarioAdministrativo.procsAceite.findIndex((proc) => proc.id === procAceiteId);
-      usuarioInfo.infoUsuarioAdministrativo.procsAceite[procIdx].eventosProcAceite.push(new EventoProcAceite());
+      usuarioInfo.infoUsuarioAdministrativo.procsAceite[procIdx].eventosProcAceite.push(newEvento);
     } else {
       let cadIdx = usuarioInfo.infoFuncionario.cadastrosClinicos.findIndex((cad) => cad.procAceite.id === procAceiteId);
-      usuarioInfo.infoFuncionario.cadastrosClinicos[cadIdx].procAceite.eventosProcAceite.push(new EventoProcAceite());
+      usuarioInfo.infoFuncionario.cadastrosClinicos[cadIdx].procAceite.eventosProcAceite.push(newEvento);
     }
-    setUsuarioInfo(usuarioInfo);
+    setUsuarioInfo(usuarioInfo, true);
+    alert('Novo evento adicionado! Agora, realize a edição deste...');
     forcarReload();
   }
 
@@ -208,62 +217,66 @@ export default function Processo({ procAceiteId }: { procAceiteId: number }) {
               );
             })}
           </List>
-          <Box sx={{
+          {tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO &&<>
+            <Box sx={{
+              margin: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+            }}>
+              <Button 
+                variant="text" 
+                type="button"
+                disabled={procAceite.aprovado || procAceite.cancelado}
+                startIcon={<CreateIcon />}
+                onClick={onAdicionarEvento}
+                onTouchStart={onAdicionarEvento}
+              >
+                Criar Evento
+              </Button>
+            </Box>
+          </>}
+        </Box>
+        {tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO &&<>
+          <Box component='div' sx={{
             margin: 'auto',
             display: 'flex',
-            flexDirection: 'column',
+            flexDirection: 'row',
             alignItems: 'center',
+            marginBottom: 10,
           }}>
             <Button 
               variant="text" 
               type="button"
-              disabled={procAceite.aprovado || procAceite.cancelado}
-              startIcon={<CreateIcon />}
-              onClick={onAdicionarEvento}
-              onTouchStart={onAdicionarEvento}
+              color='success'
+              disabled={procAceite.aprovado}
+              startIcon={<ApprovalIcon />}
+              onClick={onAprovarProcesso}
+              onTouchStart={onAprovarProcesso}
+              sx={{
+                marginTop: 5,
+                marginRight: 3,
+              }}
             >
-              Criar Evento
+              Aprovar Processo
+            </Button>
+            <Button 
+              variant="text" 
+              type="button"
+              startIcon={<CancelIcon />}
+              color='error'
+              disabled={procAceite.cancelado}
+              onClick={onCancelarProcesso}
+              onTouchStart={onCancelarProcesso}
+              sx={{
+                marginTop: 5,
+                marginLeft: 3,
+              }}
+            >
+              Cancelar Processo
             </Button>
           </Box>
-        </Box>
-        <Box component='div' sx={{
-          margin: 'auto',
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 10,
-        }}>
-          <Button 
-            variant="text" 
-            type="button"
-            color='success'
-            disabled={procAceite.aprovado}
-            startIcon={<ApprovalIcon />}
-            onClick={onAprovarProcesso}
-            onTouchStart={onAprovarProcesso}
-            sx={{
-              marginTop: 5,
-              marginRight: 3,
-            }}
-          >
-            Aprovar Processo
-          </Button>
-          <Button 
-            variant="text" 
-            type="button"
-            startIcon={<CancelIcon />}
-            color='error'
-            disabled={procAceite.cancelado}
-            onClick={onCancelarProcesso}
-            onTouchStart={onCancelarProcesso}
-            sx={{
-              marginTop: 5,
-              marginLeft: 3,
-            }}
-          >
-            Cancelar Processo
-          </Button>
-        </Box>
+        </>}
       </Box>
 
       {/* Dialog de eventos */}
