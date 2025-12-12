@@ -37,7 +37,7 @@ export default function useApi() {
       }
 
       const respData = await resp.json();
-      setData(data);
+      setData(respData);
       return respData;
     } catch (error: any) {
       setError(error.message);

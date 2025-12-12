@@ -95,6 +95,7 @@ export class ProcAceite {
 export interface CadastroClinicoProps {
   id?: number;
   numeroEmergencia?: string;
+  linkPublicoAtivo?: boolean;
   procAceite?: ProcAceite;
   cirurgiasRegistradas?: CirurgiaRegistrada[];
   doencasRegistradas?: DoencaRegistrada[];
@@ -105,6 +106,7 @@ export interface CadastroClinicoProps {
 export class CadastroClinico {
   public id: number | undefined = undefined;
   public numeroEmergencia: string = '';
+  public linkPublicoAtivo: boolean = false;
   public procAceite: ProcAceite = new ProcAceite();
   public cirurgiasRegistradas: CirurgiaRegistrada[] = [];
   public doencasRegistradas: DoencaRegistrada[] = []
@@ -136,6 +138,7 @@ export class InfoFuncionario {
   public cpf: string = '';
   public ctps: string = '';
   public sexo: FuncionarioSexoEnum = FuncionarioSexoEnum.NDA;
+  public chaveAlfanumerica: string = '';
   public cadastrosClinicos: CadastroClinico[] = [];
 
   constructor(json?: Partial<InfoFuncionarioProps>) {

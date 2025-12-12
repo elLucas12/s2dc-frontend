@@ -5,6 +5,9 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from "@mui/icons-material/Edit";
 import FileCopyIcon from "@mui/icons-material/FileCopy";
 import LogoutIcon from "@mui/icons-material/Logout";
+import SaveIcon from '@mui/icons-material/Save';
+import ShareIcon from '@mui/icons-material/Share';
+import WebIcon from '@mui/icons-material/Web';
 import {
   Box,
   Button,
@@ -20,10 +23,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import * as FileSystem from 'expo-file-system';
 import { useRouter } from "expo-router";
+import * as Sharing from 'expo-sharing';
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback, useLayoutEffect, useState } from "react";
-import { Dimensions, Platform, StyleSheet, View } from "react-native";
+import { PDFDocument } from 'pdf-lib';
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Alert, Dimensions, Platform, StyleSheet, View } from "react-native";
+import QRCode from 'react-native-qrcode-svg';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,7 +39,11 @@ export default function MinhasInformacoesList() {
   const [formData, setFormData] = useState(new UsuarioInfo());
   const { registrar, registrarError, loading: loadingRegistrar }=  useApiRegister();
   const router = useRouter();
+  const qrCodeRef = useRef(null);
+  const [pdfUri, setPdfUri] = useState('');
+  const [qrCodeVal, setQrCodeVal] = useState('http://127.0.0.1:8081/funcionario');
   const [carregado, setCarregado] = useState(false);
+  const [linkPublicoAtivo, setLinkPublicoAtivo] = useState(false);
   const [dialog, setDialog] = useState({
     visivel: false,
     titulo: '',
@@ -79,6 +90,11 @@ export default function MinhasInformacoesList() {
 
           // armazenando informações atualizadas e/ou locais
           setFormData(usuarioInfo);
+          setQrCodeVal(`${qrCodeVal}/${(
+            usuarioInfo.tipoUsuario === TipoUsuarioEnum.USUARIO_ADMINISTRATIVO
+            ? usuarioInfo.infoUsuarioAdministrativo.id
+            : usuarioInfo.infoFuncionario.id
+          )}`);
         }
       } catch (error) {
         console.warn(error);
@@ -91,8 +107,74 @@ export default function MinhasInformacoesList() {
     }
   }, []);
 
+  const gerarSalvarPdf = async () => {
+    if (!qrCodeRef.current) {
+      Alert.alert('Erro', 'Referência de QR Code não encontrada!');
+      return;
+    }
+
+    // SVG => Base64
+    qrCodeRef.current.toDataURL(async (base64: any) => {
+      try {
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage([600, 800]);
+
+        const qrImage = await pdfDoc.embedPng(base64);
+        const qrDimensions = qrImage.scale(0.5);
+
+        page.drawText(`Funcionário ID ${formData.infoFuncionario.id}`, {
+          x: 50,
+          y: 750, 
+          size: 18,
+        });
+        page.drawImage(qrImage, {
+          x: page.getWidth() / 2 - qrDimensions.width / 2,
+          y: 600,
+          width: qrDimensions.width,
+          height: qrDimensions.height,
+        });
+        const pdfBytes = await pdfDoc.save();
+        const newPdfUri = FileSystem.Paths.cache + 'qrcode_doc.pdf';
+        new FileSystem.File(newPdfUri).write(pdfBytes, {
+          encoding: 'base64',
+        });
+        setPdfUri(newPdfUri);
+        Alert.alert('Sucesso', 'Arquivo PDF gerado com sucesso!');
+      } catch (error: any) {
+        Alert.alert('Erro', 'Falha ao criar PDF ' + error.message);
+      }
+    });
+  }
+
+  const compartilharPdf = async () => {
+    if (pdfUri && (await Sharing.isAvailableAsync())) {
+      await Sharing.shareAsync(pdfUri);
+    }
+  }
+
   const forcarReload = () => {
     setReloadKey(prev => prev + 1);
+  }
+
+  const onToggleLinkPublico = () => {
+    let formDataAux = formData;
+    if (!temCampo.cadastroClinico) {
+      console.warn('não existe cadastro clínico');
+      setDialog({
+        visivel: true,
+        titulo: 'Cadastro',
+        corpo: 'O cadastro não foi preenchido',
+      });
+      return;
+    }
+    formDataAux.infoFuncionario.cadastrosClinicos[0].linkPublicoAtivo = !linkPublicoAtivo;
+    setFormData(formDataAux);
+    lidarSubmissao();
+    setLinkPublicoAtivo(!linkPublicoAtivo);
+    forcarReload();
+    if (linkPublicoAtivo) {
+      Alert.alert('Link Público Ativo', `Acesse-o em "/funcionario/${formData.infoFuncionario.id}"`);
+    }
   }
 
   const validaDataTextual = (dataTextual: string): Date => {
@@ -1076,17 +1158,62 @@ export default function MinhasInformacoesList() {
           </Box>
         </Box>
         <Box component="div" sx={{
-            paddingTop: 10, 
-            display: 'flex',
-            flexDirection: 'column',
-            margin: 'auto', 
-            alignItems: 'center',
-            paddingBottom: 10
-          }}>
+          paddingTop: 10, 
+          display: 'flex',
+          flexDirection: 'row',
+          margin: 'auto', 
+          alignItems: 'center',
+          paddingBottom: 10
+        }}>
+          <Button 
+            variant="contained" 
+            type="button"
+            color={linkPublicoAtivo ? 'error' : 'success'}
+            startIcon={<WebIcon />}
+            onClick={onToggleLinkPublico}
+            onTouchStart={onToggleLinkPublico}
+          >
+            { linkPublicoAtivo ? 'Desativar Link Público' : 'Ativar Link Público' }
+          </Button>
+          <Typography variant="button" color='info'>
+            Chave Alfanumérica: {formData.infoFuncionario.chaveAlfanumerica}
+          </Typography>
+          {(Platform.OS === 'android' || Platform.OS === 'ios') && <>
+            <Button 
+              sx={styles.button} 
+              variant="contained" 
+              type="button"
+              startIcon={<SaveIcon />}
+              onClick={gerarSalvarPdf}
+              onTouchStart={gerarSalvarPdf}
+            >
+              Gerar QR Code
+            </Button>
+            <Button 
+              sx={styles.button} 
+              variant="contained" 
+              type="button"
+              startIcon={<ShareIcon />}
+              onClick={compartilharPdf}
+              onTouchStart={compartilharPdf}
+            >
+              Compartilhar QR Code
+            </Button>
+          </>}
+        </Box>
+        <Box component="div" sx={{
+          paddingTop: 10, 
+          display: 'flex',
+          flexDirection: 'row',
+          margin: 'auto', 
+          alignItems: 'center',
+          paddingBottom: 10
+        }}>
           <Button 
             sx={styles.button} 
             variant="text" 
             type="button"
+            color='error'
             startIcon={<LogoutIcon />}
             onClick={onLogout}
             onTouchStart={onLogout}
@@ -1100,6 +1227,14 @@ export default function MinhasInformacoesList() {
           {/* {formData && <Typography variant='caption'><b>FormData: {JSON.stringify(formData)}</b></Typography>} */}
         </Box>
       </Box>
+
+      <View style={{ position: 'absolute', opacity: 0 }}>
+        <QRCode 
+          value={qrCodeVal}
+          size={200}
+          getRef={(ref) => (qrCodeRef.current = ref)}
+        />
+      </View>
 
       <Dialog
         open={dialog.visivel}
@@ -1122,7 +1257,6 @@ export default function MinhasInformacoesList() {
       </Dialog>
     </View>
   );
-
 }
 
 const styles = StyleSheet.create({

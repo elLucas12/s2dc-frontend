@@ -154,3 +154,11 @@ export const apiUrlTemplateCancelarProc = (id: number) => {
 export const apiUrlTemplateAprovarProc = (id: number) => {
   return formatUrlString(apiBaseUrl+'/usuarioAdministrativo/procAceite/{0}/aprovar', id);
 };
+
+/**
+ * Template da rota da API REST para consulta de informações públicas.
+ * @param id ID do funcionário
+ */
+export const apiUrlTemplateLinkPublico = (id: number) => {
+  return formatUrlString(apiUrlFuncionario+'/{0}/public', id);
+};

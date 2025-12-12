@@ -10,6 +10,9 @@ export default function RootLayout() {
       <Stack.Screen name="registrar" options={{
         headerShown: false,
       }} />
+      <Stack.Screen name="funcionario" options={{
+        headerShown: false,
+      }} />
       <Stack.Screen name="index" options={{
         headerShown: false,
       }} />
